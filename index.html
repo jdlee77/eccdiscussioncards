@@ -34,6 +34,10 @@
         <button type="button" class="link-btn" id="select-all">Select all</button>
         <button type="button" class="link-btn" id="select-none">Clear</button>
       </div>
+      <button type="button" class="write-btn" id="write-card">
+        <span class="write-ico" aria-hidden="true"><img src="assets/icons/custom.svg" alt=""></span>
+        <span><strong>Write your own card</strong><small>Add prompts for your center <span id="my-count"></span></small></span>
+      </button>
       <div class="picker-actions">
         <button type="button" class="btn btn-primary" id="start-selected" disabled>
           <span>Deal cards</span><small id="selected-count">Pick a topic</small>
@@ -113,6 +117,51 @@
     </footer>
     <p class="kbd-hint">Tap or press <kbd>Space</kbd> to flip &middot; swipe or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move</p>
   </main>
+
+  <!-- ============ WRITER: user-made cards ============ -->
+  <dialog id="writer" class="writer" aria-labelledby="writer-title">
+    <form id="writer-form" novalidate>
+      <header class="writer-head">
+        <h2 id="writer-title">Write your own card</h2>
+        <button type="button" class="close-btn" id="writer-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="writer-body">
+        <div class="writer-fields">
+          <fieldset>
+            <legend>Topic</legend>
+            <div class="w-topics" id="w-topics"></div>
+          </fieldset>
+
+          <label for="w-text" class="w-label">Discussion prompt</label>
+          <textarea id="w-text" rows="5" maxlength="280" required
+            placeholder="e.g. A caller reports a hazmat spill near the river. Which agencies do you notify first?"></textarea>
+          <div class="w-meta">
+            <span id="w-error" class="w-error" role="alert"></span>
+            <span id="w-chars">0 / 280</span>
+          </div>
+
+          <div class="w-actions">
+            <button type="button" class="btn btn-ghost" id="w-cancel-edit" hidden><span>Cancel edit</span></button>
+            <button type="submit" class="btn btn-primary" id="w-save"><span>Add to deck</span></button>
+          </div>
+        </div>
+
+        <div class="writer-preview" aria-hidden="true">
+          <span class="preview-label">Preview</span>
+          <div class="preview-card" id="w-preview"></div>
+        </div>
+      </div>
+
+      <section class="my-cards" aria-labelledby="my-cards-title">
+        <h3 id="my-cards-title">Your cards <span id="w-count"></span></h3>
+        <p class="my-empty" id="my-empty">Cards you write show up here. They are saved in this browser only.</p>
+        <ul class="my-list" id="my-list"></ul>
+      </section>
+    </form>
+  </dialog>
 
   <p class="credit">Prompts from the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards &middot; <a href="https://www.cisa.gov/safecom/training-and-exercises" target="_blank" rel="noopener">CISA.gov/NCSWIC</a></p>
 

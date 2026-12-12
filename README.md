@@ -16,6 +16,11 @@ administrators.
   and toss onto a discard pile. A confetti burst plays when you finish the deck.
 - **Controls:** tap or press Space to flip; swipe, use the arrow buttons, or press ←/→ to move between cards.
   Press Esc to go back to topics.
+- **Write your own cards:** add prompts for your center to any of the 9 topics, or to a
+  separate **My Cards** topic. A live preview shows the card as you type, and cards can be
+  edited or deleted later. Your cards are mixed into the deck for their topic (and into random mode),
+  with a "Your card" badge. They are saved in the browser's local storage, so they stay on that
+  device and browser only.
 - **Discussion timer:** an optional 1, 2, 3, or 5 minute countdown for each card.
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
@@ -40,6 +45,6 @@ js/app.js           deck, animations, gestures, timer
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 
-To add or edit prompts, change `js/cards.js`.
+To change the built-in prompts, edit `js/cards.js`.
 
 Source: [CISA.gov/NCSWIC](https://www.cisa.gov/safecom/training-and-exercises)

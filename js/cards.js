@@ -137,3 +137,15 @@ window.TOPICS = [
     ],
   },
 ];
+
+// Cards written by the user (stored in this browser) can go in any topic
+// above, or in this topic of their own.
+window.TOPICS.push({
+  id: "custom",
+  name: "My Cards",
+  label: "MY CARDS",
+  color: "#8c1d5a",
+  tint: "#f6e8ef",
+  custom: true,
+  prompts: [],
+});

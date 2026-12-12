@@ -7,6 +7,45 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
   const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const iconSrc = (t) => (t.custom ? "assets/icons/custom.svg" : `assets/icons/${t.id}.png`);
+  const MAX_LEN = 280;
+
+  // ---------------------------------------------------------------- user-written cards
+  const STORE_KEY = "ecc-discussion-cards:custom";
+  let customs = loadCustoms();
+  function loadCustoms() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      return Array.isArray(v) ? v.filter((c) => c && byId[c.topic] && typeof c.text === "string") : [];
+    } catch { return []; }
+  }
+  function saveCustoms() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(customs)); return true; }
+    catch { return false; }
+  }
+  // All cards for a topic: the printed prompts, then the user's own.
+  function cardsFor(id) {
+    const builtIn = byId[id].prompts.map((text, i) => ({ id, i, text }));
+    const mine = customs.filter((c) => c.topic === id)
+      .map((c, k) => ({ id, i: 100 + k, text: c.text, custom: true, uid: c.uid }));
+    return builtIn.concat(mine);
+  }
+  const hasCards = (id) => cardsFor(id).length > 0;
+
+  // Front face markup, shared by the table and the writer preview.
+  function frontHTML(t, text, custom) {
+    const len = text.length;
+    const size = len > 190 ? "xlong" : len > 130 ? "long" : "";
+    return `
+      <div class="front-head">
+        <div class="tag"><small>CISA.GOV/NCSWIC</small><strong>${esc(t.label)}</strong></div>
+        <img class="front-ico" src="${iconSrc(t)}" alt="">
+      </div>
+      <p class="prompt ${size}">${esc(text)}</p>
+      ${custom ? '<span class="mine-badge">&#9998; Your card</span>' : ""}
+      <img class="front-logo" src="assets/ncswic-logo.png" alt="NCSWIC">`;
+  }
 
   const state = {
     selected: new Set(),
@@ -25,8 +64,8 @@
     li.innerHTML = `
       <button type="button" class="topic" aria-pressed="false" data-id="${t.id}"
         style="--c:${t.color};--tint:${t.tint}">
-        <span class="ico"><img src="assets/icons/${t.id}.png" alt=""></span>
-        <span class="name">${t.name}<br><span class="count">${t.prompts.length} cards</span></span>
+        <span class="ico"><img src="${iconSrc(t)}" alt=""></span>
+        <span class="name">${t.name}<br><span class="count"></span></span>
         <span class="check">${CHECK_SVG}</span>
       </button>`;
     list.appendChild(li);
@@ -42,16 +81,25 @@
     btn.classList.add("pop");
     syncPicker();
   });
-  $("#select-all").onclick = () => { TOPICS.forEach((t) => state.selected.add(t.id)); syncPicker(); };
+  $("#select-all").onclick = () => { TOPICS.forEach((t) => hasCards(t.id) && state.selected.add(t.id)); syncPicker(); };
   $("#select-none").onclick = () => { state.selected.clear(); syncPicker(); };
 
   function syncPicker() {
     let n = 0;
     list.querySelectorAll(".topic").forEach((b) => {
-      const on = state.selected.has(b.dataset.id);
+      const id = b.dataset.id;
+      const total = cardsFor(id).length;
+      const mine = customs.filter((c) => c.topic === id).length;
+      b.closest("li").hidden = total === 0;
+      if (total === 0) state.selected.delete(id);
+      const on = state.selected.has(id);
       b.setAttribute("aria-pressed", on);
-      if (on) n += byId[b.dataset.id].prompts.length;
+      b.querySelector(".count").textContent =
+        `${total} card${total === 1 ? "" : "s"}` + (mine && !byId[id].custom ? ` · ${mine} yours` : "");
+      if (on) n += total;
     });
+    const m = customs.length;
+    $("#my-count").textContent = m ? `${m} written` : "";
     const k = state.selected.size;
     $("#start-selected").disabled = k === 0;
     $("#selected-count").textContent = k === 0 ? "Pick a topic" :
@@ -88,7 +136,7 @@
   function buildDeck() {
     const ids = state.mode === "random" ? TOPICS.map((t) => t.id) : [...state.selected];
     const cards = [];
-    ids.forEach((id) => byId[id].prompts.forEach((p, i) => cards.push({ id, i, text: p })));
+    ids.forEach((id) => cards.push(...cardsFor(id)));
     return shuffle(cards);
   }
 
@@ -194,20 +242,11 @@
     el.className = "card";
     el.tabIndex = 0;
     el.setAttribute("role", "button");
-    const len = c.text.length;
-    const size = len > 190 ? "xlong" : len > 130 ? "long" : "";
     el.style.cssText = `--c:${t.color};--tint:${t.tint};--tc:${t.labelColor || "#fff"}`;
     el.innerHTML = `
       <div class="card-inner">
         <div class="face back"></div>
-        <div class="face front">
-          <div class="front-head">
-            <div class="tag"><small>CISA.GOV/NCSWIC</small><strong>${t.label}</strong></div>
-            <img class="front-ico" src="assets/icons/${t.id}.png" alt="">
-          </div>
-          <p class="prompt ${size}">${c.text}</p>
-          <img class="front-logo" src="assets/ncswic-logo.png" alt="NCSWIC">
-        </div>
+        <div class="face front">${frontHTML(t, c.text, c.custom)}</div>
       </div>`;
     setCardLabel(el, false, t, c);
     attachGestures(el);
@@ -471,6 +510,193 @@
     }, 1000);
   };
   $("#timer-length").onchange = () => stopTimer(true);
+  // ---------------------------------------------------------------- writer (user-made cards)
+  const writer = $("#writer");
+  const wText = $("#w-text");
+  const wTopics = $("#w-topics");
+  const wPreview = $("#w-preview");
+  const myList = $("#my-list");
+  const writerState = { topic: null, editing: null };
+
+  TOPICS.forEach((t) => {
+    const lab = document.createElement("label");
+    lab.className = "w-topic";
+    lab.style.cssText = `--c:${t.color};--tint:${t.tint};--tc:${t.labelColor || "#fff"}`;
+    lab.innerHTML = `<input type="radio" name="w-topic" value="${t.id}">
+      <img src="${iconSrc(t)}" alt=""><span>${esc(t.custom ? t.name : t.label === "EMERGENCY COMMUNICATIONS ECOSYSTEMS" ? "Ecosystems" : t.label)}</span>`;
+    wTopics.appendChild(lab);
+  });
+  wTopics.addEventListener("change", (e) => {
+    writerState.topic = e.target.value;
+    paintPreview(true);
+  });
+
+  function paintPreview(bump) {
+    const t = byId[writerState.topic];
+    const text = wText.value.trim();
+    wPreview.style.cssText = `--c:${t.color};--tint:${t.tint};--tc:${t.labelColor || "#fff"}`;
+    wPreview.innerHTML = frontHTML(t, text || "Your discussion prompt will appear here…", true);
+    wPreview.classList.toggle("is-empty", !text);
+    $("#w-chars").textContent = `${wText.value.length} / ${MAX_LEN}`;
+    $("#w-chars").classList.toggle("near", wText.value.length > MAX_LEN - 30);
+    if (bump && !reduceMotion) {
+      wPreview.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(-14deg) scale(.97)" }, { transform: "none" }],
+        { duration: 450, easing: "cubic-bezier(.34,1.56,.64,1)" });
+    }
+  }
+  wText.addEventListener("input", () => { $("#w-error").textContent = ""; paintPreview(false); });
+
+  function setTopic(id) {
+    writerState.topic = id;
+    wTopics.querySelector(`input[value="${id}"]`).checked = true;
+  }
+
+  function openWriter() {
+    resetForm();
+    renderMyList();
+    writer.showModal();
+    if (!reduceMotion) writer.animate([{ opacity: 0, transform: "translateY(24px) scale(.97)" }, { opacity: 1, transform: "none" }],
+      { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
+    wText.focus();
+  }
+  function closeWriter() {
+    writer.close();
+    syncPicker();
+  }
+  $("#write-card").onclick = openWriter;
+  $("#writer-close").onclick = closeWriter;
+  writer.addEventListener("cancel", () => setTimeout(syncPicker));
+  writer.addEventListener("click", (e) => { if (e.target === writer) closeWriter(); });
+
+  function resetForm() {
+    writerState.editing = null;
+    wText.value = "";
+    // keep the last topic used, or the first selected topic, or "My Cards"
+    const first = [...state.selected][0];
+    setTopic(writerState.topic || first || "custom");
+    $("#w-save span").textContent = "Add to deck";
+    $("#w-cancel-edit").hidden = true;
+    $("#w-error").textContent = "";
+    myList.querySelectorAll(".is-editing").forEach((li) => li.classList.remove("is-editing"));
+    paintPreview(false);
+  }
+  $("#w-cancel-edit").onclick = () => { resetForm(); wText.focus(); };
+
+  $("#writer-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = wText.value.trim().replace(/\s+/g, " ");
+    if (text.length < 5) {
+      $("#w-error").textContent = "Write a prompt of at least a few words.";
+      wText.focus();
+      if (!reduceMotion) wText.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 300 });
+      return;
+    }
+    let uid;
+    if (writerState.editing) {
+      const c = customs.find((x) => x.uid === writerState.editing);
+      c.text = text; c.topic = writerState.topic; c.updated = Date.now();
+      uid = c.uid;
+    } else {
+      uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      customs.push({ uid, topic: writerState.topic, text, created: Date.now() });
+    }
+    if (!saveCustoms()) $("#w-error").textContent = "Your browser blocked saving, so this card will be lost when you close the page.";
+    state.selected.add(writerState.topic);
+    renderMyList(uid);
+    syncPicker();
+    await flyPreviewTo(myList.querySelector(`[data-uid="${uid}"]`));
+    const topic = writerState.topic;
+    resetForm();
+    setTopic(topic);
+    paintPreview(false);
+    wText.focus();
+  });
+
+  // The preview card shrinks and flies into its spot in the "Your cards" list.
+  async function flyPreviewTo(target) {
+    if (!target || reduceMotion) return;
+    const from = wPreview.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const ghost = wPreview.cloneNode(true);
+    const d = writer.getBoundingClientRect();
+    ghost.classList.add("ghost");
+    ghost.style.left = `${from.left - d.left + writer.scrollLeft}px`;
+    ghost.style.top = `${from.top - d.top + writer.scrollTop}px`;
+    ghost.style.width = `${from.width}px`;
+    ghost.style.height = `${from.height}px`;
+    writer.appendChild(ghost);
+    target.style.opacity = "0";
+    const dx = to.left + 28 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    await ghost.animate([
+      { transform: "none", opacity: 1 },
+      { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 40}px) rotate(-8deg) scale(.6)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(0) scale(.12)`, opacity: 0.2 },
+    ], { duration: 700, easing: "cubic-bezier(.5,0,.3,1)" }).finished;
+    ghost.remove();
+    target.style.opacity = "";
+    target.animate([{ transform: "scale(.9)", background: "#fff6c8" }, { transform: "none", background: "#fff" }],
+      { duration: 900, easing: "cubic-bezier(.34,1.56,.64,1)" });
+  }
+
+  function renderMyList() {
+    myList.innerHTML = "";
+    $("#my-empty").hidden = customs.length > 0;
+    $("#w-count").textContent = customs.length ? `(${customs.length})` : "";
+    [...customs].reverse().forEach((c) => {
+      const t = byId[c.topic];
+      const li = document.createElement("li");
+      li.dataset.uid = c.uid;
+      li.style.cssText = `--c:${t.color};--tint:${t.tint}`;
+      if (c.uid === writerState.editing) li.classList.add("is-editing");
+      li.innerHTML = `
+        <span class="my-ico"><img src="${iconSrc(t)}" alt=""></span>
+        <span class="my-text"><small>${esc(t.label)}</small>${esc(c.text)}</span>
+        <span class="my-actions">
+          <button type="button" class="mini-btn" data-act="edit">Edit</button>
+          <button type="button" class="mini-btn danger" data-act="delete">Delete</button>
+        </span>`;
+      myList.appendChild(li);
+    });
+  }
+
+  myList.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const li = btn.closest("li");
+    const c = customs.find((x) => x.uid === li.dataset.uid);
+    if (!c) return;
+    if (btn.dataset.act === "edit") {
+      writerState.editing = c.uid;
+      setTopic(c.topic);
+      wText.value = c.text;
+      $("#w-save span").textContent = "Save changes";
+      $("#w-cancel-edit").hidden = false;
+      myList.querySelectorAll(".is-editing").forEach((x) => x.classList.remove("is-editing"));
+      li.classList.add("is-editing");
+      paintPreview(true);
+      wText.focus();
+      writer.querySelector(".writer-body").scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      return;
+    }
+    // delete: two-step confirm
+    if (!btn.classList.contains("confirm")) {
+      btn.classList.add("confirm");
+      btn.textContent = "Confirm?";
+      setTimeout(() => { if (btn.isConnected) { btn.classList.remove("confirm"); btn.textContent = "Delete"; } }, 3000);
+      return;
+    }
+    if (!reduceMotion) {
+      await li.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(60px) rotate(4deg)", opacity: 0 }],
+        { duration: 300, easing: "ease-in", fill: "forwards" }).finished;
+    }
+    customs = customs.filter((x) => x.uid !== c.uid);
+    saveCustoms();
+    if (writerState.editing === c.uid) resetForm();
+    renderMyList();
+    syncPicker();
+  });
+
   resetTimer();
   syncPicker();
 })();
