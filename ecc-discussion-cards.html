@@ -1049,6 +1049,38 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .hosting-body .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .7rem .9rem; margin: 1rem 0; }
 .hosting-body .small { font-size: .88rem; color: #4a4a5a; }
 .hosting-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid #e6e6ee; }
+
+/* staff card links */
+.save-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 !important; }
+.gh-last { margin: 0 !important; font-size: .85rem !important; }
+.gh-last a { color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
+
+/* publish to GitHub Pages */
+.gh-mark { width: 26px; height: 26px; flex: none; }
+.gh-pub .field { margin: .6rem 0 .3rem; }
+.gh-pub .field input { width: 100%; max-width: 460px; padding: .65rem .8rem; border: 1.5px solid #cfcfd8; border-radius: 10px; background: #fff; font: inherit; }
+.gh-pub .field input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(0,0,102,.12); }
+.gh-pub .check-row { display: flex; gap: .6rem; align-items: flex-start; }
+.gh-pub .check-row input { margin-top: .3rem; width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--navy); }
+.gh-pub a { color: var(--navy); }
+.gh-steps { list-style: none; padding: 0; margin: 1rem 0; }
+.gh-steps li { position: relative; padding: .35rem 0 .35rem 2rem; color: #888; }
+.gh-steps li::before { content: ""; position: absolute; left: .2rem; top: .55rem; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #ccc; box-sizing: border-box; }
+.gh-steps li.active { color: #1d1d29; font-weight: 700; }
+.gh-steps li.active::before { border-color: var(--navy); border-right-color: transparent; animation: gh-spin .8s linear infinite; }
+.gh-steps li.done { color: #1d1d29; }
+.gh-steps li.done::before { border-color: #2e8540; background: #2e8540; }
+.gh-steps li.done::after { content: ""; position: absolute; left: .55rem; top: .72rem; width: .3rem; height: .55rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gh-steps li.error { color: #b50909; font-weight: 700; }
+.gh-steps li.error::before { border-color: #b50909; background: #b50909; }
+.gh-steps small { display: block; font-weight: 400; color: #666; overflow-wrap: anywhere; }
+@keyframes gh-spin { to { transform: rotate(360deg); } }
+.gh-done { background: #e9f6ec; border: 1px solid #9fd3ab; border-radius: 12px; padding: .8rem 1rem; }
+.gh-done p { margin: .3rem 0; }
+.gh-link { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: 1.05rem; }
+.gh-link a { font-weight: 700; overflow-wrap: anywhere; }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .gh-steps li.active::before { animation: none; } }
 </style>
 </head>
 <body>
@@ -1381,10 +1413,14 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
           <label class="check-row"><input type="checkbox" id="lock-timer" checked>
             Start staff with this timer setting (<span id="lock-timer-desc"></span>)</label>
           <div class="save-actions">
-            <button type="button" class="btn btn-locked" id="export-site"><span>Download website (.zip)</span></button>
-            <button type="button" class="btn btn-ghost" id="export-locked"><span>Single file (.html)</span></button>
+            <button type="button" class="btn btn-locked" id="gh-open"><span>Publish to GitHub Pages</span></button>
+            <button type="button" class="btn btn-ghost" id="export-site"><span>Download website (.zip)</span></button>
           </div>
-          <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
+          <p class="save-links">
+            <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
+            <button type="button" class="link-btn" id="export-locked">Single file for computers (.html)</button>
+          </p>
+          <p class="gh-last" id="gh-last" hidden></p>
         </article>
       </div>
       <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
@@ -1423,6 +1459,71 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
     <div class="hosting-foot">
       <button type="button" class="btn btn-ghost" id="hosting-download"><span>Download these instructions</span></button>
       <button type="button" class="btn btn-primary" id="hosting-site"><span>Download website (.zip)</span></button>
+    </div>
+  </dialog>
+
+  <!-- ============ PUBLISH TO GITHUB PAGES ============ -->
+  <dialog id="gh-pub" class="hosting gh-pub" aria-labelledby="gh-title">
+    <div class="hosting-head">
+      <svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>
+      <h2 id="gh-title">Publish to GitHub Pages</h2>
+      <button type="button" class="close-btn" id="gh-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hosting-body">
+      <form id="gh-form" autocomplete="off">
+        <p class="lead">Puts the staff version online for free at an address like
+          <code>https://<em>your-name</em>.github.io/<em>ecc-cards</em>/</code>. Staff open the link on any computer, phone, or iPad.</p>
+
+        <h3>1. Get a GitHub access token</h3>
+        <ol>
+          <li>No GitHub account yet? <a href="https://github.com/signup" target="_blank" rel="noopener">Create a free one</a>.
+            Your username becomes part of the address, so pick something like your agency's name.</li>
+          <li><a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=ECC%20Discussion%20Cards%20publishing" target="_blank" rel="noopener" id="gh-token-link"><strong>Open GitHub's token page</strong></a>
+            (it opens with the right box already ticked). Set <strong>Expiration</strong> to <strong>7 days</strong>,
+            scroll down, and click <strong>Generate token</strong>.</li>
+          <li>Copy the token (it starts with <code>ghp_</code>) and paste it here.</li>
+        </ol>
+        <label class="field"><span class="field-label">Access token</span>
+          <input type="password" id="gh-token" placeholder="ghp_…" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+        </label>
+        <p class="small">The token works like a password for your GitHub account. This page sends it only to GitHub, uses it once, and doesn't save it.
+          When you're done, you can delete it on the same GitHub page.</p>
+
+        <h3>2. Name your site</h3>
+        <label class="field"><span class="field-label">Site name</span>
+          <input type="text" id="gh-repo" spellcheck="false" autocapitalize="off" maxlength="100" required>
+        </label>
+        <p class="small">Letters, numbers, and dashes. Your address will be <code id="gh-url-preview"></code></p>
+
+        <div class="warn">
+          <label class="check-row"><input type="checkbox" id="gh-public" required>
+            <span>I understand the site is <strong>public</strong>: anyone with the link can see it, and it can show up in search results.
+            The pop-up text has nothing we wouldn't post publicly.</span></label>
+        </div>
+        <p class="io-status" id="gh-status" role="status" aria-live="polite"></p>
+
+        <ol class="gh-steps" id="gh-steps" hidden>
+          <li data-step="auth">Checking the token</li>
+          <li data-step="repo">Creating the repository</li>
+          <li data-step="upload">Uploading the website</li>
+          <li data-step="pages">Turning on GitHub Pages</li>
+          <li data-step="live">Waiting for the site to go live (usually 1&ndash;2 minutes)</li>
+        </ol>
+        <div class="gh-done" id="gh-done" hidden>
+          <p><strong>Your site is published.</strong> Share this link with staff:</p>
+          <p class="gh-link"><a id="gh-site-link" target="_blank" rel="noopener"></a>
+            <button type="button" class="mini-btn" id="gh-copy">Copy link</button></p>
+          <p class="small" id="gh-done-note"></p>
+          <p class="small">To update it later: open your editable file, make changes in Setup, and publish again with the same site name
+            (you'll need a new token if the old one has expired).</p>
+        </div>
+      </form>
+    </div>
+    <div class="hosting-foot">
+      <button type="button" class="btn btn-ghost" id="gh-cancel"><span>Close</span></button>
+      <button type="submit" form="gh-form" class="btn btn-primary" id="gh-go"><span>Publish</span></button>
     </div>
   </dialog>
 
@@ -2202,6 +2303,8 @@ plain files). HTTPS is recommended. On IIS, add a MIME type for <code>.webmanife
 SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of showing them, so they generally won't work as hosts.</p>
 
 <h3>Option B: free GitHub Pages (about 10 minutes)</h3>
+<p><strong>Easiest:</strong> in Setup, on <strong>Save &amp; share</strong>, choose <strong>Publish to GitHub Pages</strong>.
+You paste in a GitHub access token and it does steps 2&ndash;5 below for you. To do it by hand instead:</p>
 <ol>
   <li><strong>Create a free account</strong> at <code>github.com/signup</code>. Your username becomes part of the
     address, so pick something like your agency's name: <code>lakeside911.github.io</code>.</li>
@@ -2217,6 +2320,18 @@ SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of 
   <li><strong>Wait a minute or two</strong>, then refresh the Pages settings page. It shows your address, for example
     <code>https://lakeside911.github.io/ecc-cards/</code>. Open it to check, then share it with staff.</li>
 </ol>
+
+<h3>Option C: other free drag-and-drop hosts</h3>
+<p>These take the zip (or the unzipped folder) in a browser, with no software to install. Free plans and limits change,
+so check each site's current terms. The same privacy warning applies: these sites are public.</p>
+<ul>
+  <li><strong>Netlify Drop</strong> (<code>app.netlify.com/drop</code>): drag the unzipped folder onto the page and it's live
+    in seconds. Sign up for a free account to <em>claim</em> the site, or it's deleted after a short time.
+    To update it later, drag the new folder onto the site's <em>Deploys</em> page.</li>
+  <li><strong>Cloudflare Pages</strong> (<code>dash.cloudflare.com</code>): with a free account, go to
+    <em>Workers &amp; Pages &rarr; Create &rarr; Pages &rarr; Drag and drop your files</em>, name the project, and drop the zip.
+    The address is <code>your-project.pages.dev</code>. Upload a new zip there to update it.</li>
+</ul>
 
 <h3>Updating the site later</h3>
 <ol>
@@ -2272,6 +2387,176 @@ ${content(opts)}
   const api = { content, page };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.Hosting = api;
+})();
+
+// ---- js/ghpublish.js
+/* Publishes the staff website to GitHub Pages straight from the browser, using a
+   personal access token the user pastes in. No server of ours is involved: every call
+   goes from this page to api.github.com. The token is never stored.
+
+   GHPublish.check({ token, repo })           -> { login, exists, isPrivate }
+   GHPublish.publish({ token, repo, files, onStep, description })
+       files: [{ path, bytes: Uint8Array }]
+       onStep(step, state, detail): step is auth | repo | upload | pages | live,
+                                    state is active | done | error
+       -> { url, owner, repo, created, built } */
+(function () {
+  "use strict";
+
+  const API = "https://api.github.com";
+  const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function b64(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
+  // Friendly text for what went wrong
+  function explain(e) {
+    if (e.friendly) return e.friendly;
+    if (e.status === 401) return "GitHub didn't accept that token. Check that you copied all of it and that it hasn't expired.";
+    if (e.status === 403 && /rate limit/i.test(e.message)) return "GitHub is limiting requests right now. Wait a few minutes and try again.";
+    if (e.status === 403 || e.status === 404) return "The token doesn't have permission for this. Create a new token with the \"repo\" box ticked (see step 1).";
+    if (e.status === 422) return `GitHub said: ${e.message}`;
+    if (e.name === "TypeError") return "Couldn't reach GitHub. Check your internet connection. Some agency networks block GitHub; try another network.";
+    return e.message || "Something went wrong talking to GitHub.";
+  }
+
+  function client(token, fetchFn = fetch) {
+    return async function api(method, path, body) {
+      const r = await fetchFn(API + path, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: "no-store",
+      });
+      let data = null;
+      if (r.status !== 204) { try { data = await r.json(); } catch { data = null; } }
+      if (!r.ok) {
+        const e = new Error((data && data.message) || `GitHub error ${r.status}`);
+        e.status = r.status;
+        e.data = data;
+        throw e;
+      }
+      return { data, scopes: r.headers.get("x-oauth-scopes") };
+    };
+  }
+
+  async function whoami(api) {
+    const { data, scopes } = await api("GET", "/user");
+    // Classic tokens list their scopes; fine-grained tokens don't (null).
+    if (scopes != null && !/(^|,\s*)(repo|public_repo)(\s*,|$)/.test(scopes)) {
+      const e = new Error("missing scope");
+      e.friendly = "This token can't create repositories. Create a new token with the \"repo\" box ticked (see step 1).";
+      throw e;
+    }
+    return data.login;
+  }
+
+  async function getRepo(api, owner, repo) {
+    try { return (await api("GET", `/repos/${owner}/${repo}`)).data; }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  }
+
+  async function check({ token, repo, fetch: f }) {
+    if (!REPO_RE.test(repo || "")) throw Object.assign(new Error("bad name"), { friendly: "Use only letters, numbers, dashes, dots, and underscores for the site name." });
+    const api = client(token, f);
+    try {
+      const login = await whoami(api);
+      const r = await getRepo(api, login, repo);
+      return { login, exists: !!r, isPrivate: !!(r && r.private) };
+    } catch (e) { e.friendly = explain(e); throw e; }
+  }
+
+  async function publish({ token, repo, files, onStep = () => {}, description = "ECC Discussion Cards", message = "Publish ECC Discussion Cards", fetch: f, pollMs = 4000, maxWaitMs = 180000 }) {
+    const api = client(token, f);
+    let step = "auth";
+    try {
+      onStep("auth", "active");
+      const owner = await whoami(api);
+      onStep("auth", "done", owner);
+
+      step = "repo";
+      onStep("repo", "active");
+      let info = await getRepo(api, owner, repo);
+      const created = !info;
+      if (!info) {
+        info = (await api("POST", "/user/repos", {
+          name: repo, description, private: false, auto_init: true,
+          has_issues: false, has_projects: false, has_wiki: false,
+        })).data;
+      }
+      if (info.private) throw Object.assign(new Error("private"), { friendly: `"${repo}" is a private repository. Free GitHub Pages needs a public one: pick a different site name.` });
+      const branch = info.default_branch || "main";
+      onStep("repo", "done", `${owner}/${repo}`);
+
+      step = "upload";
+      onStep("upload", "active");
+      // A brand-new repository can take a moment before its first commit is readable.
+      let ref;
+      for (let i = 0; ; i++) {
+        try { ref = (await api("GET", `/repos/${owner}/${repo}/git/ref/heads/${branch}`)).data; break; }
+        catch (e) { if (i >= 6 || (e.status !== 404 && e.status !== 409)) throw e; await sleep(1500); }
+      }
+      const parent = ref.object.sha;
+      const baseTree = (await api("GET", `/repos/${owner}/${repo}/git/commits/${parent}`)).data.tree.sha;
+      const tree = [];
+      for (const file of files) {
+        const blob = (await api("POST", `/repos/${owner}/${repo}/git/blobs`, { content: b64(file.bytes), encoding: "base64" })).data;
+        tree.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      const newTree = (await api("POST", `/repos/${owner}/${repo}/git/trees`, { base_tree: baseTree, tree })).data;
+      const commit = (await api("POST", `/repos/${owner}/${repo}/git/commits`, { message, tree: newTree.sha, parents: [parent] })).data;
+      await api("PATCH", `/repos/${owner}/${repo}/git/refs/heads/${branch}`, { sha: commit.sha });
+      onStep("upload", "done", `${files.length} files`);
+
+      step = "pages";
+      onStep("pages", "active");
+      let pages = null;
+      try { pages = (await api("GET", `/repos/${owner}/${repo}/pages`)).data; }
+      catch (e) { if (e.status !== 404) throw e; }
+      if (!pages) {
+        try {
+          pages = (await api("POST", `/repos/${owner}/${repo}/pages`, { source: { branch, path: "/" } })).data;
+        } catch (e) {
+          if (e.status !== 409) throw Object.assign(e, { friendly: `Your files are uploaded, but GitHub wouldn't turn on Pages (${e.message}). Finish by hand: on github.com open ${owner}/${repo} → Settings → Pages, choose "Deploy from a branch", ${branch}, / (root), and Save.` });
+          pages = (await api("GET", `/repos/${owner}/${repo}/pages`)).data;
+        }
+      }
+      const url = (pages && pages.html_url) || `https://${owner}.github.io/${repo}/`;
+      onStep("pages", "done", url);
+
+      step = "live";
+      onStep("live", "active");
+      let built = false;
+      const until = Date.now() + maxWaitMs;
+      while (Date.now() < until) {
+        await sleep(pollMs);
+        try {
+          const b = (await api("GET", `/repos/${owner}/${repo}/pages/builds/latest`)).data;
+          if (b && b.status === "built" && (!b.commit || b.commit === commit.sha)) { built = true; break; }
+          if (b && b.status === "errored") break;
+        } catch (e) { if (e.status !== 404) break; }
+      }
+      onStep("live", "done", built ? "live" : "building");
+      return { url, owner, repo, created, built };
+    } catch (e) {
+      e.friendly = explain(e);
+      onStep(step, "error", e.friendly);
+      throw e;
+    }
+  }
+
+  const api = { check, publish, explain, b64, REPO_RE };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.GHPublish = api;
 })();
 
 // ---- js/app.js
@@ -3664,10 +3949,8 @@ ${content(opts)}
       return file;
     }
 
-    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
-    async function saveSite() {
-      const st = $("#save-status");
-      statusIn(st, "Building the website…", "");
+    // The staff version as website files: index.html, manifest, icons (+ instructions for the zip).
+    async function buildSite({ instructions = true } = {}) {
       const copy = await buildCopy(true);
       if (!copy) return null;
       const { cfg, base } = copy;
@@ -3703,10 +3986,19 @@ ${content(opts)}
         { name: "index.html", data: html },
         { name: "manifest.webmanifest", data: JSON.stringify(manifest, null, 2) + "\n" },
         ...(icons ? [{ name: "icon-180.png", data: icons[180] }, { name: "icon-512.png", data: icons[512] }] : []),
-        { name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) },
       ];
-      const zip = await window.Zip.make(files);
-      const file = `${base}-ecc-cards-website.zip`;
+      if (instructions) files.push({ name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) });
+      return { files, base, cfg };
+    }
+
+    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
+    async function saveSite() {
+      const st = $("#save-status");
+      statusIn(st, "Building the website…", "");
+      const site = await buildSite();
+      if (!site) return null;
+      const zip = await window.Zip.make(site.files);
+      const file = `${site.base}-ecc-cards-website.zip`;
       download(zip, file, "application/zip");
       statusIn(st, `Downloaded ${file}. Unzip it and put all the files on your web server or GitHub Pages. The zip includes HOW-TO-HOST.html with step-by-step instructions.`, "ok");
       renderSaveTab();
@@ -3767,6 +4059,138 @@ ${content(opts)}
       download(window.Hosting.page({ name: setup.name, color: setup.color, zip: `${base}-ecc-cards-website.zip` }), "HOW-TO-HOST.html", "text/html;charset=utf-8");
     };
     $("#hosting-site").onclick = async () => { hostDlg.close(); if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // ---------- Publish to GitHub Pages (token pasted by the user; never stored)
+    const GH_KEY = "ecc-discussion-cards:github";
+    const ghLast = () => { try { return JSON.parse(localStorage.getItem(GH_KEY)) || null; } catch { return null; } };
+    const ghDlg = $("#gh-pub");
+    const ghTok = $("#gh-token"), ghRepo = $("#gh-repo"), ghSt = $("#gh-status");
+    let ghBusy = false, ghConfirmed = "";
+
+    function renderGhLast() {
+      const last = ghLast();
+      const el = $("#gh-last");
+      el.hidden = !last;
+      if (last) el.innerHTML = `Published to <a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.url.replace(/^https:\/\//, ""))}</a>`;
+    }
+    function ghPreview() {
+      const repo = ghRepo.value.trim();
+      const owner = ghLast()?.owner || "your-name";
+      $("#gh-url-preview").textContent = repo ? `https://${owner}.github.io/${repo}/` : "";
+    }
+    function ghSteps(reset) {
+      const list = $("#gh-steps");
+      if (reset) { list.hidden = false; list.querySelectorAll("li").forEach((li) => { li.className = ""; li.querySelector("small")?.remove(); }); }
+      return (step, state, detail) => {
+        const li = list.querySelector(`[data-step="${step}"]`);
+        if (!li) return;
+        li.className = state;
+        li.querySelector("small")?.remove();
+        if (detail && state !== "active" && step !== "pages") li.insertAdjacentHTML("beforeend", `<small>${esc(detail === "building" ? "Still building: the link may take another minute or two to work." : detail === "live" ? "Live" : detail)}</small>`);
+      };
+    }
+    function ghLock(on) {
+      ghBusy = on;
+      $("#gh-go").disabled = on;
+      [ghTok, ghRepo, $("#gh-public")].forEach((el) => { el.disabled = on; });
+    }
+    function ghReset() {
+      ghTok.value = "";
+      ghConfirmed = "";
+      ghSt.textContent = ""; ghSt.className = "io-status";
+      $("#gh-steps").hidden = true;
+      $("#gh-done").hidden = true;
+      $("#gh-go").hidden = false;
+      $("#gh-go span").textContent = "Publish";
+      ghLock(false);
+    }
+
+    $("#gh-open").onclick = async () => {
+      if (!(await offerSaveFirst("Publish without saving"))) return;
+      ghReset();
+      const last = ghLast();
+      ghRepo.value = last?.repo || `${slug(setup.name) || "agency"}-ecc-cards`.slice(0, 100);
+      $("#gh-public").checked = false;
+      ghPreview();
+      ghDlg.showModal();
+      ghDlg.querySelector(".hosting-body").scrollTop = 0;
+      if (!reduceMotion) ghDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    ghRepo.addEventListener("input", () => {
+      ghRepo.value = ghRepo.value.replace(/\s+/g, "-").replace(/[^A-Za-z0-9._-]/g, "");
+      ghConfirmed = "";
+      $("#gh-go span").textContent = "Publish";
+      ghPreview();
+    });
+    const ghClose = () => { if (ghBusy) return; ghTok.value = ""; ghDlg.close(); };
+    $("#gh-close").onclick = ghClose;
+    $("#gh-cancel").onclick = ghClose;
+    ghDlg.addEventListener("cancel", (e) => { e.preventDefault(); ghClose(); });
+    ghDlg.addEventListener("click", (e) => { if (e.target === ghDlg) ghClose(); });
+    $("#gh-copy").onclick = async () => {
+      const url = $("#gh-site-link").href;
+      try { await navigator.clipboard.writeText(url); $("#gh-copy").textContent = "Copied"; }
+      catch { $("#gh-copy").textContent = "Select and copy the link"; }
+      setTimeout(() => { $("#gh-copy").textContent = "Copy link"; }, 2000);
+    };
+
+    $("#gh-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (ghBusy) return;
+      const token = ghTok.value.trim();
+      const repo = ghRepo.value.trim();
+      if (!token || !repo || !$("#gh-public").checked) return;
+      const GH = window.GHPublish;
+      ghLock(true);
+      statusIn(ghSt, "Checking…", "");
+      try {
+        // Publishing into a repository that already exists replaces its files: ask once, unless we published there before.
+        const chk = await GH.check({ token, repo });
+        const last = ghLast();
+        const ours = last && last.owner === chk.login && last.repo === repo;
+        if (chk.exists && !ours && ghConfirmed !== repo) {
+          ghConfirmed = repo;
+          statusIn(ghSt, `${chk.login}/${repo} already exists on GitHub. Publishing will replace index.html, manifest.webmanifest, and the icons in it. Click "Replace and publish" to go ahead, or choose another site name.`, "warn");
+          $("#gh-go span").textContent = "Replace and publish";
+          ghLock(false);
+          return;
+        }
+        statusIn(ghSt, "", "");
+        const site = await buildSite({ instructions: false });
+        if (!site) throw Object.assign(new Error("build"), { friendly: "Couldn't build the website. Try Download website (.zip) instead." });
+        const enc = new TextEncoder();
+        const files = await Promise.all(site.files.map(async (f) => ({
+          path: f.name,
+          bytes: typeof f.data === "string" ? enc.encode(f.data) : new Uint8Array(await f.data.arrayBuffer()),
+        })));
+        const res = await GH.publish({
+          token, repo, files,
+          description: `${site.cfg.name ? site.cfg.name + " " : ""}ECC Discussion Cards`,
+          onStep: (() => {
+            const set = ghSteps(true);
+            const body = ghDlg.querySelector(".hosting-body");
+            body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+            return set;
+          })(),
+        });
+        localStorage.setItem(GH_KEY, JSON.stringify({ owner: res.owner, repo: res.repo, url: res.url, at: new Date().toISOString() }));
+        ghTok.value = "";
+        $("#gh-site-link").href = res.url;
+        $("#gh-site-link").textContent = res.url;
+        $("#gh-done-note").textContent = res.built ? "It's live now." : "GitHub is still building it. If the link shows a 404 page, wait a minute and refresh.";
+        $("#gh-done").hidden = false;
+        $("#gh-go").hidden = true;
+        const body = ghDlg.querySelector(".hosting-body");
+        body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+        renderGhLast();
+        statusIn($("#save-status"), `Published to ${res.url}`, "ok");
+        ghBusy = false;
+      } catch (err) {
+        statusIn(ghSt, err.friendly || (window.GHPublish.explain(err)), "err");
+        ghLock(false);
+      }
+    });
+    renderGhLast();
 
     // Two-step confirm, then reset.
     let resetArmed = null;

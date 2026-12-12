@@ -1035,3 +1035,35 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .hosting-body .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .7rem .9rem; margin: 1rem 0; }
 .hosting-body .small { font-size: .88rem; color: #4a4a5a; }
 .hosting-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid #e6e6ee; }
+
+/* staff card links */
+.save-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 !important; }
+.gh-last { margin: 0 !important; font-size: .85rem !important; }
+.gh-last a { color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
+
+/* publish to GitHub Pages */
+.gh-mark { width: 26px; height: 26px; flex: none; }
+.gh-pub .field { margin: .6rem 0 .3rem; }
+.gh-pub .field input { width: 100%; max-width: 460px; padding: .65rem .8rem; border: 1.5px solid #cfcfd8; border-radius: 10px; background: #fff; font: inherit; }
+.gh-pub .field input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(0,0,102,.12); }
+.gh-pub .check-row { display: flex; gap: .6rem; align-items: flex-start; }
+.gh-pub .check-row input { margin-top: .3rem; width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--navy); }
+.gh-pub a { color: var(--navy); }
+.gh-steps { list-style: none; padding: 0; margin: 1rem 0; }
+.gh-steps li { position: relative; padding: .35rem 0 .35rem 2rem; color: #888; }
+.gh-steps li::before { content: ""; position: absolute; left: .2rem; top: .55rem; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #ccc; box-sizing: border-box; }
+.gh-steps li.active { color: #1d1d29; font-weight: 700; }
+.gh-steps li.active::before { border-color: var(--navy); border-right-color: transparent; animation: gh-spin .8s linear infinite; }
+.gh-steps li.done { color: #1d1d29; }
+.gh-steps li.done::before { border-color: #2e8540; background: #2e8540; }
+.gh-steps li.done::after { content: ""; position: absolute; left: .55rem; top: .72rem; width: .3rem; height: .55rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gh-steps li.error { color: #b50909; font-weight: 700; }
+.gh-steps li.error::before { border-color: #b50909; background: #b50909; }
+.gh-steps small { display: block; font-weight: 400; color: #666; overflow-wrap: anywhere; }
+@keyframes gh-spin { to { transform: rotate(360deg); } }
+.gh-done { background: #e9f6ec; border: 1px solid #9fd3ab; border-radius: 12px; padding: .8rem 1rem; }
+.gh-done p { margin: .3rem 0; }
+.gh-link { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: 1.05rem; }
+.gh-link a { font-weight: 700; overflow-wrap: anywhere; }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .gh-steps li.active::before { animation: none; } }

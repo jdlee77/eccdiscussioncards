@@ -45,6 +45,8 @@ plain files). HTTPS is recommended. On IIS, add a MIME type for <code>.webmanife
 SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of showing them, so they generally won't work as hosts.</p>
 
 <h3>Option B: free GitHub Pages (about 10 minutes)</h3>
+<p><strong>Easiest:</strong> in Setup, on <strong>Save &amp; share</strong>, choose <strong>Publish to GitHub Pages</strong>.
+You paste in a GitHub access token and it does steps 2&ndash;5 below for you. To do it by hand instead:</p>
 <ol>
   <li><strong>Create a free account</strong> at <code>github.com/signup</code>. Your username becomes part of the
     address, so pick something like your agency's name: <code>lakeside911.github.io</code>.</li>
@@ -60,6 +62,18 @@ SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of 
   <li><strong>Wait a minute or two</strong>, then refresh the Pages settings page. It shows your address, for example
     <code>https://lakeside911.github.io/ecc-cards/</code>. Open it to check, then share it with staff.</li>
 </ol>
+
+<h3>Option C: other free drag-and-drop hosts</h3>
+<p>These take the zip (or the unzipped folder) in a browser, with no software to install. Free plans and limits change,
+so check each site's current terms. The same privacy warning applies: these sites are public.</p>
+<ul>
+  <li><strong>Netlify Drop</strong> (<code>app.netlify.com/drop</code>): drag the unzipped folder onto the page and it's live
+    in seconds. Sign up for a free account to <em>claim</em> the site, or it's deleted after a short time.
+    To update it later, drag the new folder onto the site's <em>Deploys</em> page.</li>
+  <li><strong>Cloudflare Pages</strong> (<code>dash.cloudflare.com</code>): with a free account, go to
+    <em>Workers &amp; Pages &rarr; Create &rarr; Pages &rarr; Drag and drop your files</em>, name the project, and drop the zip.
+    The address is <code>your-project.pages.dev</code>. Upload a new zip there to update it.</li>
+</ul>
 
 <h3>Updating the site later</h3>
 <ol>

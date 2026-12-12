@@ -1387,10 +1387,8 @@
       return file;
     }
 
-    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
-    async function saveSite() {
-      const st = $("#save-status");
-      statusIn(st, "Building the website…", "");
+    // The staff version as website files: index.html, manifest, icons (+ instructions for the zip).
+    async function buildSite({ instructions = true } = {}) {
       const copy = await buildCopy(true);
       if (!copy) return null;
       const { cfg, base } = copy;
@@ -1426,10 +1424,19 @@
         { name: "index.html", data: html },
         { name: "manifest.webmanifest", data: JSON.stringify(manifest, null, 2) + "\n" },
         ...(icons ? [{ name: "icon-180.png", data: icons[180] }, { name: "icon-512.png", data: icons[512] }] : []),
-        { name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) },
       ];
-      const zip = await window.Zip.make(files);
-      const file = `${base}-ecc-cards-website.zip`;
+      if (instructions) files.push({ name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) });
+      return { files, base, cfg };
+    }
+
+    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
+    async function saveSite() {
+      const st = $("#save-status");
+      statusIn(st, "Building the website…", "");
+      const site = await buildSite();
+      if (!site) return null;
+      const zip = await window.Zip.make(site.files);
+      const file = `${site.base}-ecc-cards-website.zip`;
       download(zip, file, "application/zip");
       statusIn(st, `Downloaded ${file}. Unzip it and put all the files on your web server or GitHub Pages. The zip includes HOW-TO-HOST.html with step-by-step instructions.`, "ok");
       renderSaveTab();
@@ -1490,6 +1497,138 @@
       download(window.Hosting.page({ name: setup.name, color: setup.color, zip: `${base}-ecc-cards-website.zip` }), "HOW-TO-HOST.html", "text/html;charset=utf-8");
     };
     $("#hosting-site").onclick = async () => { hostDlg.close(); if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // ---------- Publish to GitHub Pages (token pasted by the user; never stored)
+    const GH_KEY = "ecc-discussion-cards:github";
+    const ghLast = () => { try { return JSON.parse(localStorage.getItem(GH_KEY)) || null; } catch { return null; } };
+    const ghDlg = $("#gh-pub");
+    const ghTok = $("#gh-token"), ghRepo = $("#gh-repo"), ghSt = $("#gh-status");
+    let ghBusy = false, ghConfirmed = "";
+
+    function renderGhLast() {
+      const last = ghLast();
+      const el = $("#gh-last");
+      el.hidden = !last;
+      if (last) el.innerHTML = `Published to <a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.url.replace(/^https:\/\//, ""))}</a>`;
+    }
+    function ghPreview() {
+      const repo = ghRepo.value.trim();
+      const owner = ghLast()?.owner || "your-name";
+      $("#gh-url-preview").textContent = repo ? `https://${owner}.github.io/${repo}/` : "";
+    }
+    function ghSteps(reset) {
+      const list = $("#gh-steps");
+      if (reset) { list.hidden = false; list.querySelectorAll("li").forEach((li) => { li.className = ""; li.querySelector("small")?.remove(); }); }
+      return (step, state, detail) => {
+        const li = list.querySelector(`[data-step="${step}"]`);
+        if (!li) return;
+        li.className = state;
+        li.querySelector("small")?.remove();
+        if (detail && state !== "active" && step !== "pages") li.insertAdjacentHTML("beforeend", `<small>${esc(detail === "building" ? "Still building: the link may take another minute or two to work." : detail === "live" ? "Live" : detail)}</small>`);
+      };
+    }
+    function ghLock(on) {
+      ghBusy = on;
+      $("#gh-go").disabled = on;
+      [ghTok, ghRepo, $("#gh-public")].forEach((el) => { el.disabled = on; });
+    }
+    function ghReset() {
+      ghTok.value = "";
+      ghConfirmed = "";
+      ghSt.textContent = ""; ghSt.className = "io-status";
+      $("#gh-steps").hidden = true;
+      $("#gh-done").hidden = true;
+      $("#gh-go").hidden = false;
+      $("#gh-go span").textContent = "Publish";
+      ghLock(false);
+    }
+
+    $("#gh-open").onclick = async () => {
+      if (!(await offerSaveFirst("Publish without saving"))) return;
+      ghReset();
+      const last = ghLast();
+      ghRepo.value = last?.repo || `${slug(setup.name) || "agency"}-ecc-cards`.slice(0, 100);
+      $("#gh-public").checked = false;
+      ghPreview();
+      ghDlg.showModal();
+      ghDlg.querySelector(".hosting-body").scrollTop = 0;
+      if (!reduceMotion) ghDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    ghRepo.addEventListener("input", () => {
+      ghRepo.value = ghRepo.value.replace(/\s+/g, "-").replace(/[^A-Za-z0-9._-]/g, "");
+      ghConfirmed = "";
+      $("#gh-go span").textContent = "Publish";
+      ghPreview();
+    });
+    const ghClose = () => { if (ghBusy) return; ghTok.value = ""; ghDlg.close(); };
+    $("#gh-close").onclick = ghClose;
+    $("#gh-cancel").onclick = ghClose;
+    ghDlg.addEventListener("cancel", (e) => { e.preventDefault(); ghClose(); });
+    ghDlg.addEventListener("click", (e) => { if (e.target === ghDlg) ghClose(); });
+    $("#gh-copy").onclick = async () => {
+      const url = $("#gh-site-link").href;
+      try { await navigator.clipboard.writeText(url); $("#gh-copy").textContent = "Copied"; }
+      catch { $("#gh-copy").textContent = "Select and copy the link"; }
+      setTimeout(() => { $("#gh-copy").textContent = "Copy link"; }, 2000);
+    };
+
+    $("#gh-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (ghBusy) return;
+      const token = ghTok.value.trim();
+      const repo = ghRepo.value.trim();
+      if (!token || !repo || !$("#gh-public").checked) return;
+      const GH = window.GHPublish;
+      ghLock(true);
+      statusIn(ghSt, "Checking…", "");
+      try {
+        // Publishing into a repository that already exists replaces its files: ask once, unless we published there before.
+        const chk = await GH.check({ token, repo });
+        const last = ghLast();
+        const ours = last && last.owner === chk.login && last.repo === repo;
+        if (chk.exists && !ours && ghConfirmed !== repo) {
+          ghConfirmed = repo;
+          statusIn(ghSt, `${chk.login}/${repo} already exists on GitHub. Publishing will replace index.html, manifest.webmanifest, and the icons in it. Click "Replace and publish" to go ahead, or choose another site name.`, "warn");
+          $("#gh-go span").textContent = "Replace and publish";
+          ghLock(false);
+          return;
+        }
+        statusIn(ghSt, "", "");
+        const site = await buildSite({ instructions: false });
+        if (!site) throw Object.assign(new Error("build"), { friendly: "Couldn't build the website. Try Download website (.zip) instead." });
+        const enc = new TextEncoder();
+        const files = await Promise.all(site.files.map(async (f) => ({
+          path: f.name,
+          bytes: typeof f.data === "string" ? enc.encode(f.data) : new Uint8Array(await f.data.arrayBuffer()),
+        })));
+        const res = await GH.publish({
+          token, repo, files,
+          description: `${site.cfg.name ? site.cfg.name + " " : ""}ECC Discussion Cards`,
+          onStep: (() => {
+            const set = ghSteps(true);
+            const body = ghDlg.querySelector(".hosting-body");
+            body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+            return set;
+          })(),
+        });
+        localStorage.setItem(GH_KEY, JSON.stringify({ owner: res.owner, repo: res.repo, url: res.url, at: new Date().toISOString() }));
+        ghTok.value = "";
+        $("#gh-site-link").href = res.url;
+        $("#gh-site-link").textContent = res.url;
+        $("#gh-done-note").textContent = res.built ? "It's live now." : "GitHub is still building it. If the link shows a 404 page, wait a minute and refresh.";
+        $("#gh-done").hidden = false;
+        $("#gh-go").hidden = true;
+        const body = ghDlg.querySelector(".hosting-body");
+        body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+        renderGhLast();
+        statusIn($("#save-status"), `Published to ${res.url}`, "ok");
+        ghBusy = false;
+      } catch (err) {
+        statusIn(ghSt, err.friendly || (window.GHPublish.explain(err)), "err");
+        ghLock(false);
+      }
+    });
+    renderGhLast();
 
     // Two-step confirm, then reset.
     let resetArmed = null;

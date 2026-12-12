@@ -342,10 +342,14 @@
           <label class="check-row"><input type="checkbox" id="lock-timer" checked>
             Start staff with this timer setting (<span id="lock-timer-desc"></span>)</label>
           <div class="save-actions">
-            <button type="button" class="btn btn-locked" id="export-site"><span>Download website (.zip)</span></button>
-            <button type="button" class="btn btn-ghost" id="export-locked"><span>Single file (.html)</span></button>
+            <button type="button" class="btn btn-locked" id="gh-open"><span>Publish to GitHub Pages</span></button>
+            <button type="button" class="btn btn-ghost" id="export-site"><span>Download website (.zip)</span></button>
           </div>
-          <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
+          <p class="save-links">
+            <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
+            <button type="button" class="link-btn" id="export-locked">Single file for computers (.html)</button>
+          </p>
+          <p class="gh-last" id="gh-last" hidden></p>
         </article>
       </div>
       <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
@@ -387,6 +391,71 @@
     </div>
   </dialog>
 
+  <!-- ============ PUBLISH TO GITHUB PAGES ============ -->
+  <dialog id="gh-pub" class="hosting gh-pub" aria-labelledby="gh-title">
+    <div class="hosting-head">
+      <svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>
+      <h2 id="gh-title">Publish to GitHub Pages</h2>
+      <button type="button" class="close-btn" id="gh-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hosting-body">
+      <form id="gh-form" autocomplete="off">
+        <p class="lead">Puts the staff version online for free at an address like
+          <code>https://<em>your-name</em>.github.io/<em>ecc-cards</em>/</code>. Staff open the link on any computer, phone, or iPad.</p>
+
+        <h3>1. Get a GitHub access token</h3>
+        <ol>
+          <li>No GitHub account yet? <a href="https://github.com/signup" target="_blank" rel="noopener">Create a free one</a>.
+            Your username becomes part of the address, so pick something like your agency's name.</li>
+          <li><a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=ECC%20Discussion%20Cards%20publishing" target="_blank" rel="noopener" id="gh-token-link"><strong>Open GitHub's token page</strong></a>
+            (it opens with the right box already ticked). Set <strong>Expiration</strong> to <strong>7 days</strong>,
+            scroll down, and click <strong>Generate token</strong>.</li>
+          <li>Copy the token (it starts with <code>ghp_</code>) and paste it here.</li>
+        </ol>
+        <label class="field"><span class="field-label">Access token</span>
+          <input type="password" id="gh-token" placeholder="ghp_…" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+        </label>
+        <p class="small">The token works like a password for your GitHub account. This page sends it only to GitHub, uses it once, and doesn't save it.
+          When you're done, you can delete it on the same GitHub page.</p>
+
+        <h3>2. Name your site</h3>
+        <label class="field"><span class="field-label">Site name</span>
+          <input type="text" id="gh-repo" spellcheck="false" autocapitalize="off" maxlength="100" required>
+        </label>
+        <p class="small">Letters, numbers, and dashes. Your address will be <code id="gh-url-preview"></code></p>
+
+        <div class="warn">
+          <label class="check-row"><input type="checkbox" id="gh-public" required>
+            <span>I understand the site is <strong>public</strong>: anyone with the link can see it, and it can show up in search results.
+            The pop-up text has nothing we wouldn't post publicly.</span></label>
+        </div>
+        <p class="io-status" id="gh-status" role="status" aria-live="polite"></p>
+
+        <ol class="gh-steps" id="gh-steps" hidden>
+          <li data-step="auth">Checking the token</li>
+          <li data-step="repo">Creating the repository</li>
+          <li data-step="upload">Uploading the website</li>
+          <li data-step="pages">Turning on GitHub Pages</li>
+          <li data-step="live">Waiting for the site to go live (usually 1&ndash;2 minutes)</li>
+        </ol>
+        <div class="gh-done" id="gh-done" hidden>
+          <p><strong>Your site is published.</strong> Share this link with staff:</p>
+          <p class="gh-link"><a id="gh-site-link" target="_blank" rel="noopener"></a>
+            <button type="button" class="mini-btn" id="gh-copy">Copy link</button></p>
+          <p class="small" id="gh-done-note"></p>
+          <p class="small">To update it later: open your editable file, make changes in Setup, and publish again with the same site name
+            (you'll need a new token if the old one has expired).</p>
+        </div>
+      </form>
+    </div>
+    <div class="hosting-foot">
+      <button type="button" class="btn btn-ghost" id="gh-cancel"><span>Close</span></button>
+      <button type="submit" form="gh-form" class="btn btn-primary" id="gh-go"><span>Publish</span></button>
+    </div>
+  </dialog>
+
   <!-- ============ PROMPT: save the editable file ============ -->
   <dialog id="save-prompt" class="save-prompt" aria-labelledby="save-prompt-title">
     <span class="save-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
@@ -407,6 +476,7 @@
   <script src="js/sheet.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/hosting.js"></script>
+  <script src="js/ghpublish.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -51,12 +51,19 @@ pop-up on top of the game board, so nobody leaves the game. Choose **Setup** on 
    - **Save editable file:** your master copy. It keeps Setup, so you can open it later and keep editing.
    - **Staff version (locked):** has your branding and pop-up text but no Setup, so the pop-up text can't be
      changed. It can also include cards written in this browser as agency cards, and a default timer setting.
+     - **Publish to GitHub Pages:** puts the staff version online at `https://<username>.github.io/<site-name>/`
+       in one step. The user creates a GitHub access token (a link opens GitHub's token page with the `repo`
+       box ticked), pastes it in, and names the site. The app then creates a public repository, uploads the
+       website in one commit, turns on Pages, and waits until the site is live. It all runs in the browser:
+       the token goes only to `api.github.com`, is used once, and is never saved. Publishing again with the
+       same site name updates the site. An existing repository that wasn't published from this browser is
+       only replaced after a second confirmation.
      - **Download website (.zip):** the staff version as a website to host on the agency's own web server or
        free GitHub Pages. Staff open a link, which is the only way it runs on iPads and phones (they can't run
        an `.html` file from the Files app). The zip holds `index.html`, a web app manifest and home-screen
        icons (so "Add to Home Screen" works), and `HOW-TO-HOST.html` with step-by-step instructions.
        The same instructions open from **How to host the website** in Setup.
-     - **Single file (.html):** one file for computers, to open from a shared drive or email.
+     - **Single file for computers (.html):** one file to open from a shared drive or email. It won't run on iPads or phones.
 
 Work in progress is kept in the browser until you save it into a file. When there are unsaved changes,
 a dot appears on the Setup button, and leaving Setup or exporting a staff file prompts you to save the
@@ -102,7 +109,8 @@ js/cardio.js        JSON/CSV import and export of user cards; pop-up text spread
 js/sheet.js         reads .xlsx and .csv spreadsheets (no libraries)
 js/zip.js           writes the website .zip (no libraries)
 js/hosting.js       hosting instructions (Setup window and HOW-TO-HOST.html)
-tests/              run with: node tests/cardio.test.js && node tests/notes.test.js && node tests/zip.test.js
+js/ghpublish.js     publishes the website to GitHub Pages through the GitHub REST API
+tests/              run with: node tests/cardio.test.js && node tests/notes.test.js && node tests/zip.test.js && node tests/ghpublish.test.js
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 
