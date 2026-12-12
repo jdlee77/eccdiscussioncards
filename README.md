@@ -21,6 +21,13 @@ administrators.
   edited or deleted later. Your cards are mixed into the deck for their topic (and into random mode),
   with a "Your card" badge. They are saved in the browser's local storage, so they stay on that
   device and browser only.
+- **Export and import your cards:** share cards between people and devices.
+  - **Export JSON:** an exact copy for moving cards to another browser.
+  - **Export CSV:** opens in Excel or Google Sheets (columns: `topic`, `prompt`). Admins can write many cards
+    in a spreadsheet and import them in one go. A CSV template is offered when you have no cards yet.
+  - **Import:** pick a `.json` or `.csv` file, or drag it onto the card writer. Imported cards are
+    added to yours; duplicates (same topic and text) are skipped and nothing is overwritten. Topics can be
+    written as the full name, the short label (`GIS`, `SOPs`), or `My Cards`; unknown topics go to My Cards.
 - **Discussion timer:** an optional 1, 2, 3, or 5 minute countdown for each card.
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
@@ -41,7 +48,9 @@ It can also be hosted on GitHub Pages straight from the repository root.
 index.html          page markup (topic picker and card table)
 css/styles.css      styles and animations
 js/cards.js         topics, colors, and prompt text
-js/app.js           deck, animations, gestures, timer
+js/app.js           deck, animations, gestures, timer, card writer
+js/cardio.js        JSON/CSV import and export of user cards
+tests/              run with: node tests/cardio.test.js
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 

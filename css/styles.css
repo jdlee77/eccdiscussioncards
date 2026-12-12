@@ -581,6 +581,37 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .card.is-flipped .mine-badge { animation: fade-up .5s .6s var(--ease-out) both; }
 
 .my-cards { margin-top: 1.75rem; border-top: 1px solid #ececf2; padding-top: 1.1rem; }
+.my-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.my-head h3 { margin: 0 !important; }
+.io-btns { display: flex; flex-wrap: wrap; gap: .35rem; }
+.mini-btn.io { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .7rem; }
+.mini-btn.io svg { width: 15px; height: 15px; }
+.mini-btn:disabled { opacity: .4; cursor: not-allowed; }
+.mini-btn:disabled:hover { background: #fff; }
+.io-status { margin: 0 0 .6rem; font-size: .88rem; line-height: 1.4; border-radius: 10px; }
+.io-status:empty { display: none; }
+.io-status.ok, .io-status.warn, .io-status.err { padding: .55rem .8rem; }
+.io-status.ok { background: #e9f5e4; color: #2c5a17; }
+.io-status.warn { background: #fff5dc; color: #7a5300; }
+.io-status.err { background: #fde8e8; color: #9b0000; }
+.link-btn.inline { padding: 0; font-size: inherit; }
+.my-empty { line-height: 1.5; }
+.drop-zone {
+  position: absolute; inset: .5rem;
+  display: grid; place-items: center;
+  border: 3px dashed var(--navy);
+  border-radius: 16px;
+  background: rgba(240, 240, 255, .92);
+  opacity: 0; pointer-events: none;
+  transform: scale(.98);
+  transition: opacity .2s, transform .3s var(--ease-spring);
+  z-index: 10;
+}
+.drop-zone.is-on { opacity: 1; transform: none; }
+.drop-inner { display: flex; flex-direction: column; align-items: center; gap: .3rem; color: var(--navy); text-align: center; }
+.drop-inner svg { width: 48px; height: 48px; animation: bob 1.2s ease-in-out infinite; }
+.drop-inner strong { font-size: 1.2rem; }
+.drop-inner span { color: #555; font-size: .9rem; }
 .my-cards h3 { margin: 0 0 .6rem; font-size: 1rem; color: #333; }
 .my-cards h3 span { color: #888; font-weight: 400; }
 .my-empty { margin: 0; color: #888; font-size: .9rem; }

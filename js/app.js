@@ -553,6 +553,7 @@
 
   function openWriter() {
     resetForm();
+    setStatus("");
     renderMyList();
     writer.showModal();
     if (!reduceMotion) writer.animate([{ opacity: 0, transform: "translateY(24px) scale(.97)" }, { opacity: 1, transform: "none" }],
@@ -643,6 +644,7 @@
     myList.innerHTML = "";
     $("#my-empty").hidden = customs.length > 0;
     $("#w-count").textContent = customs.length ? `(${customs.length})` : "";
+    $("#export-json").disabled = $("#export-csv").disabled = customs.length === 0;
     [...customs].reverse().forEach((c) => {
       const t = byId[c.topic];
       const li = document.createElement("li");
@@ -659,6 +661,94 @@
       myList.appendChild(li);
     });
   }
+
+  // ---------------------------------------------------------------- export / import
+  const IO = window.CardIO;
+  const ioStatus = $("#io-status");
+
+  function setStatus(msg, kind) {
+    ioStatus.textContent = msg;
+    ioStatus.className = `io-status ${kind || ""}`;
+    if (msg && !reduceMotion) ioStatus.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
+  }
+
+  function download(text, name, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  $("#export-json").onclick = () => {
+    download(IO.toJSON(customs, TOPICS), `ecc-discussion-cards-${stamp()}.json`, "application/json");
+    setStatus(`Exported ${customs.length} card${customs.length === 1 ? "" : "s"} as JSON.`, "ok");
+  };
+  $("#export-csv").onclick = () => {
+    download(IO.toCSV(customs, TOPICS), `ecc-discussion-cards-${stamp()}.csv`, "text/csv;charset=utf-8");
+    setStatus(`Exported ${customs.length} card${customs.length === 1 ? "" : "s"} as CSV.`, "ok");
+  };
+  $("#csv-template").onclick = () => {
+    download(IO.csvTemplate(TOPICS), "ecc-discussion-cards-template.csv", "text/csv;charset=utf-8");
+    setStatus("Downloaded the template. Put one card per row, then import the file.", "ok");
+  };
+
+  $("#import-btn").onclick = () => $("#import-file").click();
+  $("#import-file").onchange = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) importFile(f);
+  };
+
+  async function importFile(file) {
+    if (!/\.(json|csv|txt)$/i.test(file.name) && !/json|csv|text/.test(file.type)) {
+      return setStatus(`“${file.name}” isn’t a JSON or CSV file.`, "err");
+    }
+    if (file.size > 1024 * 1024) return setStatus("That file is over 1 MB, which is too big for a card file.", "err");
+    let result;
+    try {
+      result = IO.importText(await file.text(), file.name, TOPICS, customs);
+    } catch (err) {
+      return setStatus(err.message, "err");
+    }
+    const now = Date.now();
+    const fresh = result.cards.map((c, k) => ({
+      uid: now.toString(36) + k.toString(36) + Math.random().toString(36).slice(2, 6),
+      topic: c.topic, text: c.text, created: now,
+    }));
+    customs = customs.concat(fresh);
+    const saved = saveCustoms();
+    renderMyList();
+    syncPicker();
+    setStatus(IO.summarize(result.report) + (saved ? "" : " Your browser blocked saving, so these will be lost when you close the page."),
+      result.report.added ? "ok" : "warn");
+    // new cards deal into the list one after another
+    if (!reduceMotion) {
+      fresh.slice(0, 25).forEach((c, k) => {
+        const li = myList.querySelector(`[data-uid="${c.uid}"]`);
+        li?.animate([{ opacity: 0, transform: "translateY(-14px) rotate(-2deg) scale(.96)" }, { opacity: 1, transform: "none" }],
+          { duration: 420, delay: k * 60, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" });
+      });
+    }
+  }
+
+  // drag a file anywhere onto the dialog
+  let dragDepth = 0;
+  const dropZone = $("#drop-zone");
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  writer.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; dropZone.classList.add("is-on"); });
+  writer.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  writer.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; dropZone.classList.remove("is-on"); } });
+  writer.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropZone.classList.remove("is-on");
+    const f = e.dataTransfer.files[0];
+    if (f) importFile(f);
+  });
 
   myList.addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-act]");

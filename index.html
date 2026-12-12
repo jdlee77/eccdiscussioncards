@@ -156,16 +156,41 @@
       </div>
 
       <section class="my-cards" aria-labelledby="my-cards-title">
-        <h3 id="my-cards-title">Your cards <span id="w-count"></span></h3>
-        <p class="my-empty" id="my-empty">Cards you write show up here. They are saved in this browser only.</p>
+        <div class="my-head">
+          <h3 id="my-cards-title">Your cards <span id="w-count"></span></h3>
+          <div class="io-btns">
+            <button type="button" class="mini-btn io" id="import-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Import
+            </button>
+            <button type="button" class="mini-btn io" id="export-json" title="Exact copy for moving cards to another browser">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export JSON
+            </button>
+            <button type="button" class="mini-btn io" id="export-csv" title="Spreadsheet file you can open in Excel or Google Sheets">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export CSV
+            </button>
+          </div>
+        </div>
+        <input type="file" id="import-file" accept=".json,.csv,application/json,text/csv" hidden>
+        <p class="io-status" id="io-status" role="status" aria-live="polite"></p>
+        <p class="my-empty" id="my-empty">Cards you write show up here. They are saved in this browser only.
+          To use cards from someone else, <strong>import</strong> a JSON or CSV file. Writing lots of cards?
+          Fill in the <button type="button" class="link-btn inline" id="csv-template">CSV template</button> in a spreadsheet and import it.</p>
         <ul class="my-list" id="my-list"></ul>
       </section>
+      <div class="drop-zone" id="drop-zone" aria-hidden="true">
+        <div class="drop-inner">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+          <strong>Drop a card file to import</strong>
+          <span>JSON or CSV</span>
+        </div>
+      </div>
     </form>
   </dialog>
 
   <p class="credit">Prompts from the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards &middot; <a href="https://www.cisa.gov/safecom/training-and-exercises" target="_blank" rel="noopener">CISA.gov/NCSWIC</a></p>
 
   <script src="js/cards.js"></script>
+  <script src="js/cardio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
