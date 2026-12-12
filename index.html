@@ -27,6 +27,7 @@
     </section>
 
     <section class="picker" aria-labelledby="picker-title">
+      <p class="agency-banner" id="agency-banner" hidden>Customized for <strong id="agency-banner-name"></strong></p>
       <h2 id="picker-title" class="pill">Discussion Prompts</h2>
       <p class="picker-hint">Pick one topic, several, or let the deck decide.</p>
       <ul id="topic-list" class="topic-list" role="group" aria-label="Topics"></ul>
@@ -38,6 +39,26 @@
         <span class="write-ico" aria-hidden="true"><img src="assets/icons/custom.svg" alt=""></span>
         <span><strong>Write your own card</strong><small>Add prompts for your center <span id="my-count"></span></small></span>
       </button>
+      <fieldset class="timed" id="timed">
+        <legend class="sr-only">Discussion timer</legend>
+        <label class="switch">
+          <input type="checkbox" id="timed-on" role="switch">
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span class="switch-text"><strong>Timed discussions</strong><small id="timed-desc">Off: start the timer yourself</small></span>
+        </label>
+        <div class="timed-options" id="timed-options">
+          <div class="timed-inner">
+            <div class="chips" role="radiogroup" aria-label="Time per card">
+              <label class="chip"><input type="radio" name="timed-len" value="60"><span>1 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="120"><span>2 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="180"><span>3 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="300"><span>5 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="600"><span>10 min</span></label>
+            </div>
+            <label class="chime"><input type="checkbox" id="timed-chime"> Chime when time is up</label>
+          </div>
+        </div>
+      </fieldset>
       <div class="picker-actions">
         <button type="button" class="btn btn-primary" id="start-selected" disabled>
           <span>Deal cards</span><small id="selected-count">Pick a topic</small>
@@ -47,6 +68,10 @@
           <span>Random mode</span><small>All topics, surprise order</small>
         </button>
       </div>
+      <button type="button" class="agency-btn" id="agency-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+        Agency setup: add links to your SOPs &amp; save a custom copy
+      </button>
     </section>
   </main>
 
@@ -112,6 +137,7 @@
           <option value="120" selected>2 min</option>
           <option value="180">3 min</option>
           <option value="300">5 min</option>
+          <option value="600">10 min</option>
         </select>
       </div>
     </footer>
@@ -187,10 +213,93 @@
     </form>
   </dialog>
 
-  <p class="credit">Prompts from the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards &middot; <a href="https://www.cisa.gov/safecom/training-and-exercises" target="_blank" rel="noopener">CISA.gov/NCSWIC</a></p>
+  <!-- ============ AGENCY SETUP: links spreadsheet + customized copy ============ -->
+  <dialog id="agency" class="writer agency" aria-labelledby="agency-title">
+    <form id="agency-form" novalidate>
+      <header class="writer-head">
+        <h2 id="agency-title">Agency setup</h2>
+        <button type="button" class="close-btn" id="agency-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <p class="agency-intro">Point staff to the answers: add links to your SOPs, policies, maps, and contacts on each card.
+        Then save a customized copy of this app to share with your center.</p>
 
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div class="step-body">
+            <h3><label for="agency-name">Name your agency</label></h3>
+            <input type="text" id="agency-name" maxlength="80" placeholder="e.g. Lakeside County 911" autocomplete="organization">
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div class="step-body">
+            <h3>Download the links spreadsheet</h3>
+            <p>Every card is listed, one per row, with columns for up to 3 links: <code>link_1_text</code> (what staff see) and
+              <code>link_1_url</code> (where it goes). Open it in Excel or Google Sheets.</p>
+            <button type="button" class="btn btn-ghost" id="links-download"><span>Download spreadsheet (.csv)</span></button>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <div class="step-body">
+            <h3>Fill it in and upload it</h3>
+            <ul class="tips">
+              <li>Links can be web or SharePoint addresses, shared-drive paths like <code>\\server\SOPs\radio.pdf</code>, or email addresses.</li>
+              <li>Empty link cells remove that card's links. Leave <code>card_id</code> and <code>prompt</code> as they are.</li>
+              <li>To add a new card for your agency, add a row with a topic and prompt and leave <code>card_id</code> empty.</li>
+              <li>Save as Excel (.xlsx) or CSV, then upload. Or drag the file onto this window.</li>
+            </ul>
+            <button type="button" class="btn btn-ghost" id="links-upload"><span>Upload spreadsheet</span></button>
+            <input type="file" id="links-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+            <p class="io-status" id="links-status" role="status" aria-live="polite"></p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">4</span>
+          <div class="step-body">
+            <h3>Save your customized app</h3>
+            <p>Downloads one <code>.html</code> file with your agency name, links, cards, and timer setting built in.
+              Share it with staff, put it on a shared drive, or host it on your intranet.</p>
+            <label class="check-row" id="save-my-row"><input type="checkbox" id="save-my-cards" checked>
+              Include the <span id="save-my-count">0</span> card(s) written in this browser as agency cards</label>
+            <label class="check-row"><input type="checkbox" id="save-timer" checked>
+              Make the current timer setting the default (<span id="save-timer-desc"></span>)</label>
+            <button type="button" class="btn btn-primary" id="agency-save"><span>Save customized app</span></button>
+            <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
+          </div>
+        </li>
+      </ol>
+
+      <section class="agency-summary" aria-labelledby="agency-summary-title">
+        <h3 id="agency-summary-title">Current setup</h3>
+        <p id="agency-summary-text"></p>
+        <div class="io-btns">
+          <button type="button" class="mini-btn danger" id="agency-clear-links">Remove all links</button>
+          <button type="button" class="mini-btn danger" id="agency-clear-cards">Remove agency cards</button>
+          <button type="button" class="mini-btn" id="agency-discard">Undo unsaved changes</button>
+        </div>
+      </section>
+
+      <div class="drop-zone" id="agency-drop" aria-hidden="true">
+        <div class="drop-inner">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+          <strong>Drop your links spreadsheet</strong>
+          <span>.xlsx or .csv</span>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <p class="credit"><span id="agency-credit" hidden></span>Prompts from the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards &middot; <a href="https://www.cisa.gov/safecom/training-and-exercises" target="_blank" rel="noopener">CISA.gov/NCSWIC</a></p>
+
+  <!-- Agency settings. Empty here; "Save customized app" writes the agency's settings into this block. -->
+  <script id="agency-config" type="application/json">{}</script>
   <script src="js/cards.js"></script>
   <script src="js/cardio.js"></script>
+  <script src="js/sheet.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

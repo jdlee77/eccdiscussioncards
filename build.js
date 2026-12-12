@@ -39,16 +39,21 @@ window.ASSETS = ${JSON.stringify(assets)};
   document.documentElement.style.setProperty("--card-back", 'url("' + ASSETS["assets/card-back.png"] + '")');
 })();`;
 
-// 3. Inline the stylesheet and scripts.
+// 3. Inline the stylesheet, and merge all scripts into one block at the end of
+//    the page. Its first line copies the page's HTML (before any script changes
+//    it) so "Save customized app" can write out a customized copy of this file.
 const safeScript = (js) => js.replace(/<\/script/gi, "<\\/script");
 html = html.replace(/<link rel="stylesheet" href="([^"]+)">/, (m, href) =>
   `<style>\n${read(href).replace(/url\("\.\.\/assets\/[^"]+"\)/g, "none")}</style>`);
-let first = true;
-html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
-  const pre = first ? `<script>${safeScript(loader)}\n</script>\n  ` : "";
-  first = false;
-  return `${pre}<script>\n${safeScript(read(src))}</script>`;
+const sources = [];
+html = html.replace(/[ \t]*<script src="([^"]+)"><\/script>\n?/g, (m, src) => {
+  sources.push(src);
+  return sources.length === 1 ? "@@APP_SCRIPT@@\n" : "";
 });
+const snapshot = `window.__APP_SOURCE = "<!DOCTYPE html>\\n" + document.documentElement.outerHTML;`;
+const bundle = [snapshot, loader, ...sources.map((src) => `// ---- ${src}\n${read(src)}`)].join("\n");
+html = html.replace("@@APP_SCRIPT@@", () => `  <script>\n${safeScript(bundle)}\n</script>`);
+if (!/<script id="agency-config" type="application\/json">/.test(html)) throw new Error("index.html needs the agency-config block.");
 if (/\s(src|href)="(css|js|assets)\//.test(html)) throw new Error("A local file reference was left in the bundle.");
 
 const banner = `<!-- Built by build.js from index.html, css/, js/ and assets/. Edit those files, then run: node build.js -->\n`;

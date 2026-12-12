@@ -26,25 +26,86 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(customs)); return true; }
     catch { return false; }
   }
-  // All cards for a topic: the printed prompts, then the user's own.
-  function cardsFor(id) {
-    const builtIn = byId[id].prompts.map((text, i) => ({ id, i, text }));
-    const mine = customs.filter((c) => c.topic === id)
-      .map((c, k) => ({ id, i: 100 + k, text: c.text, custom: true, uid: c.uid }));
-    return builtIn.concat(mine);
+  // ---------------------------------------------------------------- agency customization
+  // A saved, customized copy of the app carries the agency's settings in the
+  // #agency-config block. Unsaved edits made in Agency setup live in
+  // sessionStorage (this tab only) until "Save customized app".
+  const IO = window.CardIO;
+  const TIMER_CHOICES = [60, 120, 180, 300, 600];
+  const clampSeconds = (n) => (TIMER_CHOICES.includes(+n) ? +n : 120);
+  const DRAFT_KEY = "ecc-discussion-cards:agency-draft";
+
+  function sanitizeAgency(v) {
+    v = v && typeof v === "object" ? v : {};
+    const links = {};
+    if (v.links && typeof v.links === "object") {
+      for (const [k, ls] of Object.entries(v.links)) {
+        if (!Array.isArray(ls) || !/^[a-z0-9-]{1,60}$/i.test(k)) continue;
+        const ok = ls.map((l) => ({ url: IO.normalizeUrl(l && l.url), text: String((l && l.text) || "").slice(0, 80) }))
+          .filter((l) => l.url).slice(0, IO.MAX_LINKS)
+          .map((l) => ({ text: l.text || IO.linkTitle(l.url), url: l.url }));
+        if (ok.length) links[k] = ok;
+      }
+    }
+    const cards = Array.isArray(v.cards) ? v.cards
+      .filter((c) => c && byId[c.topic] && typeof c.text === "string" && /^agency-\d+$/.test(c.id))
+      .map((c) => ({ id: c.id, topic: c.topic, text: c.text.slice(0, MAX_LEN) })) : [];
+    const t = v.timer && typeof v.timer === "object" ? v.timer : null;
+    return {
+      name: String(v.name || "").slice(0, 80),
+      links,
+      cards,
+      timer: t ? { auto: !!t.auto, seconds: clampSeconds(t.seconds), chime: !!t.chime } : null,
+    };
   }
+  const fileAgency = (() => {
+    try { return sanitizeAgency(JSON.parse(document.getElementById("agency-config")?.textContent || "{}")); }
+    catch { return sanitizeAgency({}); }
+  })();
+  let agency = (() => {
+    try {
+      const d = sessionStorage.getItem(DRAFT_KEY);
+      if (d) return sanitizeAgency(JSON.parse(d));
+    } catch { /* ignore */ }
+    return JSON.parse(JSON.stringify(fileAgency));
+  })();
+  function saveAgencyDraft() {
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(agency)); } catch { /* ignore */ }
+  }
+  const agencyChanged = () => JSON.stringify(agency) !== JSON.stringify(fileAgency);
+
+  // All cards for a topic: the printed prompts, the agency's cards, then the user's own.
+  // Every card has a stable key, used to attach links:
+  //   printed: "<topic>-<n>"   agency: "agency-<n>"   user's: "my-<uid>"
+  function cardsFor(id) {
+    const builtIn = byId[id].prompts.map((text, i) => ({ id, i, text, key: `${id}-${i + 1}` }));
+    const ag = agency.cards.filter((c) => c.topic === id)
+      .map((c, k) => ({ id, i: 50 + k, text: c.text, key: c.id, agency: true }));
+    const agTexts = new Set(ag.map((c) => c.text.toLowerCase()));
+    const mine = customs.filter((c) => c.topic === id && !agTexts.has(c.text.toLowerCase()))
+      .map((c, k) => ({ id, i: 100 + k, text: c.text, custom: true, uid: c.uid, key: `my-${c.uid}` }));
+    return builtIn.concat(ag, mine).map((c) => ({ ...c, links: agency.links[c.key] || [] }));
+  }
+  const allCards = () => TOPICS.flatMap((t) => cardsFor(t.id));
   const hasCards = (id) => cardsFor(id).length > 0;
 
   // Front face markup, shared by the table and the writer preview.
-  function frontHTML(t, text, custom) {
-    const len = text.length;
+  const LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
+  function frontHTML(t, text, custom, links = []) {
+    const len = text.length + links.length * 45; // links take room too
     const size = len > 190 ? "xlong" : len > 130 ? "long" : "";
+    const linkHTML = links.length ? `
+      <div class="links">
+        <span class="links-head">Where to find it</span>
+        ${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">${LINK_SVG}<span>${esc(l.text)}</span></a>`).join("")}
+      </div>` : "";
     return `
       <div class="front-head">
         <div class="tag"><small>CISA.GOV/NCSWIC</small><strong>${esc(t.label)}</strong></div>
         <img class="front-ico" src="${iconSrc(t)}" alt="">
       </div>
       <p class="prompt ${size}">${esc(text)}</p>
+      ${linkHTML}
       ${custom ? '<span class="mine-badge">&#9998; Your card</span>' : ""}
       <img class="front-logo" src="${asset("assets/ncswic-logo.png")}" alt="NCSWIC">`;
   }
@@ -91,7 +152,7 @@
     list.querySelectorAll(".topic").forEach((b) => {
       const id = b.dataset.id;
       const total = cardsFor(id).length;
-      const mine = customs.filter((c) => c.topic === id).length;
+      const mine = cardsFor(id).filter((c) => c.custom).length;
       b.closest("li").hidden = total === 0;
       if (total === 0) state.selected.delete(id);
       const on = state.selected.has(id);
@@ -144,10 +205,17 @@
 
   async function startGame(mode) {
     state.mode = mode;
+    if (prefs.auto && prefs.chime) chime(true); // browsers only allow sound after a tap
+    $("#timer-length").value = String(prefs.seconds);
+    resetTimer();
     showView("play");
-    $("#mode-label").textContent = mode === "random" ? "Random mode" :
-      state.selected.size === 1 ? byId[[...state.selected][0]].name : `${state.selected.size} topics`;
+    updateModeLabel();
     await newRound();
+  }
+  function updateModeLabel() {
+    const base = state.mode === "random" ? "Random mode" :
+      state.selected.size === 1 ? byId[[...state.selected][0]].name : `${state.selected.size} topics`;
+    $("#mode-label").textContent = prefs.auto ? `${base} · ${minutes(prefs.seconds)} timer` : base;
   }
 
   async function newRound() {
@@ -207,7 +275,7 @@
       m.style.cssText = `--tint:${t.tint};--c:${t.color};--tc:${t.labelColor || "#fff"};` +
         `transform:translate(${k}px,${-k * 2}px) rotate(${r}deg)`;
       // only the top card is visible, so only it gets the full face
-      if (k === done.length - 1) m.innerHTML = frontHTML(t, c.text, c.custom);
+      if (k === done.length - 1) m.innerHTML = frontHTML(t, c.text, c.custom, c.links);
       discardPile.appendChild(m);
     });
   }
@@ -251,7 +319,7 @@
     el.innerHTML = `
       <div class="card-inner">
         <div class="face back"></div>
-        <div class="face front">${frontHTML(t, c.text, c.custom)}</div>
+        <div class="face front">${frontHTML(t, c.text, c.custom, c.links)}</div>
       </div>`;
     setCardLabel(el, false, t, c);
     attachGestures(el);
@@ -270,6 +338,7 @@
     const c = state.deck[state.pos];
     setCardLabel(el, on, byId[c.id], c);
     $("#flip span").textContent = on ? "Flip back" : "Flip card";
+    if (on) autoStartTimer();
   }
 
   async function deal(i, dir) {
@@ -308,6 +377,7 @@
     } else {
       $("#flip span").textContent = "Flip back";
       state.busy = false;
+      autoStartTimer();
     }
     if (state.mode !== "random") $("#roulette").classList.remove("is-on");
     el.focus({ preventScroll: true });
@@ -440,7 +510,7 @@
   document.addEventListener("keydown", (e) => {
     if (!$("#play").classList.contains("is-active")) return;
     if (e.target.matches("select")) return;
-    const onButton = e.target.matches("button");
+    const onButton = e.target.matches("button, a, input, textarea");
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
     else if ((e.key === " " || e.key === "Enter") && !onButton) { e.preventDefault(); flip(); }
@@ -450,7 +520,7 @@
   function attachGestures(el) {
     let x0 = null, y0 = 0, dx = 0, id = null;
     el.addEventListener("pointerdown", (e) => {
-      if (state.busy || e.button > 0) return;
+      if (state.busy || e.button > 0 || e.target.closest("a")) return;
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
       el.setPointerCapture(id);
     });
@@ -477,6 +547,67 @@
   }
 
   // ---------------------------------------------------------------- timer
+  // Timed mode (set on the home screen): the timer starts by itself when a
+  // card is turned face up. Otherwise it starts when you tap it.
+  const PREFS_KEY = "ecc-discussion-cards:prefs";
+  const prefs = (() => {
+    const base = agency.timer || { auto: false, seconds: 120, chime: false };
+    try {
+      const v = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+      if (v && typeof v === "object") return { auto: !!v.auto, seconds: clampSeconds(v.seconds), chime: !!v.chime };
+    } catch { /* ignore */ }
+    return { ...base };
+  })();
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+  }
+  const minutes = (sec) => `${sec / 60} min`;
+
+  const timedOn = $("#timed-on");
+  const timedChime = $("#timed-chime");
+  function syncTimedUI() {
+    timedOn.checked = prefs.auto;
+    timedChime.checked = prefs.chime;
+    $("#timed").classList.toggle("is-on", prefs.auto);
+    document.querySelectorAll('input[name="timed-len"]').forEach((r) => {
+      r.checked = +r.value === prefs.seconds;
+      r.disabled = !prefs.auto;
+    });
+    timedChime.disabled = !prefs.auto;
+    $("#timed-desc").textContent = prefs.auto
+      ? `${minutes(prefs.seconds)} per card, starts when the card is flipped`
+      : "Off: start the timer yourself";
+    $("#timer-length").value = String(prefs.seconds);
+  }
+  timedOn.onchange = () => { prefs.auto = timedOn.checked; savePrefs(); syncTimedUI(); };
+  timedChime.onchange = () => { prefs.chime = timedChime.checked; savePrefs(); if (prefs.chime) chime(true); };
+  document.querySelectorAll('input[name="timed-len"]').forEach((r) => {
+    r.onchange = () => { prefs.seconds = +r.value; savePrefs(); syncTimedUI(); };
+  });
+
+  // a short three-note chime, made with Web Audio (no sound file needed)
+  let audio = null;
+  function chime(quiet) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      if (quiet) return; // just unlocks audio during a click
+      [0, 0.22, 0.44].forEach((at, k) => {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = "sine";
+        o.frequency.value = [880, 1046.5, 1318.5][k];
+        const t0 = audio.currentTime + at;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+        o.connect(g).connect(audio.destination);
+        o.start(t0);
+        o.stop(t0 + 0.55);
+      });
+    } catch { /* audio unavailable */ }
+  }
+
   const CIRC = 97.4;
   const timer = { left: 0, total: 0, id: null };
   const timerEl = $("#timer");
@@ -486,11 +617,12 @@
     const s = Math.max(0, timer.left);
     $("#timer-text").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     ring.style.strokeDashoffset = timer.total ? CIRC * (1 - s / timer.total) : 0;
-    timerEl.classList.toggle("warn", timer.id && s <= 15 && s > 0);
+    timerEl.classList.toggle("warn", !!timer.id && s <= 15 && s > 0);
   }
   function resetTimer() {
     timer.total = timer.left = +$("#timer-length").value;
     timerEl.classList.remove("done", "warn", "running");
+    state.card?.classList.remove("time-up");
     paintTimer();
     $("#timer-btn").setAttribute("aria-label", `Start a ${timer.total / 60} minute discussion timer`);
   }
@@ -500,22 +632,42 @@
     timerEl.classList.remove("running");
     if (reset) resetTimer();
   }
-  $("#timer-btn").onclick = () => {
-    if (timerEl.classList.contains("done")) return resetTimer();
-    if (timer.id) { stopTimer(false); $("#timer-btn").setAttribute("aria-label", "Resume timer"); return; }
+  function startTimer() {
+    if (timer.id || timer.left <= 0) return;
     timerEl.classList.add("running");
+    timerEl.classList.remove("done");
     $("#timer-btn").setAttribute("aria-label", "Pause timer");
+    if (!reduceMotion) timerEl.animate([{ transform: "scale(1.25)" }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(.34,1.56,.64,1)" });
     timer.id = setInterval(() => {
       timer.left--;
       paintTimer();
       if (timer.left <= 0) {
         stopTimer(false);
         timerEl.classList.add("done");
+        state.card?.classList.add("time-up");
         $("#timer-btn").setAttribute("aria-label", "Time is up. Reset timer");
+        if (prefs.chime) chime();
       }
     }, 1000);
+  }
+  // In timed mode, start counting the first time a card shows its face.
+  function autoStartTimer() {
+    if (prefs.auto && !timer.id && timer.left === timer.total) startTimer();
+  }
+  $("#timer-btn").onclick = () => {
+    if (timerEl.classList.contains("done")) return resetTimer();
+    if (timer.id) { stopTimer(false); $("#timer-btn").setAttribute("aria-label", "Resume timer"); return; }
+    startTimer();
   };
-  $("#timer-length").onchange = () => stopTimer(true);
+  $("#timer-length").onchange = () => {
+    prefs.seconds = clampSeconds($("#timer-length").value);
+    savePrefs();
+    syncTimedUI();
+    stopTimer(true);
+    updateModeLabel();
+    if (state.card?.classList.contains("is-flipped")) autoStartTimer();
+  };
+
   // ---------------------------------------------------------------- writer (user-made cards)
   const writer = $("#writer");
   const wText = $("#w-text");
@@ -669,7 +821,6 @@
   }
 
   // ---------------------------------------------------------------- export / import
-  const IO = window.CardIO;
   const ioStatus = $("#io-status");
 
   function setStatus(msg, kind) {
@@ -793,6 +944,194 @@
     syncPicker();
   });
 
+  // ---------------------------------------------------------------- agency setup
+  const agencyDlg = $("#agency");
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
+  function applyAgencyName() {
+    const name = agency.name.trim();
+    document.title = name ? `${name} · ECC Discussion Cards` : "ECC Discussion Cards";
+    $("#agency-banner").hidden = !name;
+    $("#agency-banner-name").textContent = name;
+    $("#agency-credit").hidden = !name;
+    $("#agency-credit").textContent = name ? `Links and added cards from ${name} · ` : "";
+  }
+
+  function statusIn(el, msg, kind) {
+    el.textContent = msg;
+    el.className = `io-status ${kind || ""}`;
+    if (msg && !reduceMotion) el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
+  }
+
+  function renderAgencySummary() {
+    const cards = allCards();
+    const linked = cards.filter((c) => c.links.length).length;
+    const linkCount = cards.reduce((n, c) => n + c.links.length, 0);
+    const ag = agency.cards.length;
+    const parts = [
+      linked ? `${linked} of ${cards.length} cards have links (${linkCount} in all).` : `No links yet. ${cards.length} cards are ready for links.`,
+      ag ? `${ag} agency card${ag === 1 ? "" : "s"} added.` : "",
+      agencyChanged() ? "You have changes that aren't in a saved file yet." : (fileAgency.name || Object.keys(fileAgency.links).length ? "Matches this file." : ""),
+    ];
+    $("#agency-summary-text").textContent = parts.filter(Boolean).join(" ");
+    $("#agency-clear-links").disabled = !Object.keys(agency.links).length;
+    $("#agency-clear-cards").disabled = !agency.cards.length;
+    $("#agency-discard").disabled = !agencyChanged();
+    const mine = customs.length;
+    $("#save-my-count").textContent = mine;
+    $("#save-my-row").hidden = mine === 0;
+    $("#save-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}` + (prefs.chime ? ", chime" : "") : "not timed";
+  }
+
+  function agencyUpdated() {
+    saveAgencyDraft();
+    applyAgencyName();
+    renderAgencySummary();
+    syncPicker();
+  }
+
+  $("#agency-open").onclick = () => {
+    $("#agency-name").value = agency.name;
+    statusIn($("#links-status"), "");
+    statusIn($("#save-status"), "");
+    renderAgencySummary();
+    agencyDlg.showModal();
+    if (!reduceMotion) agencyDlg.animate([{ opacity: 0, transform: "translateY(24px) scale(.97)" }, { opacity: 1, transform: "none" }],
+      { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
+  };
+  $("#agency-close").onclick = () => agencyDlg.close();
+  agencyDlg.addEventListener("click", (e) => { if (e.target === agencyDlg) agencyDlg.close(); });
+  $("#agency-name").addEventListener("input", (e) => { agency.name = e.target.value.slice(0, 80); agencyUpdated(); });
+
+  $("#links-download").onclick = () => {
+    const cards = allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text }));
+    const name = slug(agency.name);
+    download(IO.linksCSV(cards, agency.links, TOPICS), `${name ? name + "-" : ""}ecc-card-links.csv`, "text/csv;charset=utf-8");
+    statusIn($("#links-status"), `Downloaded a spreadsheet with ${cards.length} cards. Fill in the link columns, save, then upload it here.`, "ok");
+  };
+
+  $("#links-upload").onclick = () => $("#links-file").click();
+  $("#links-file").onchange = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) importLinksFile(f);
+  };
+
+  async function importLinksFile(file) {
+    const st = $("#links-status");
+    if (file.size > 5 * 1024 * 1024) return statusIn(st, "That file is over 5 MB, which is too big for a links spreadsheet.", "err");
+    let result;
+    try {
+      const rows = await window.SheetReader.readSheetFile(file);
+      result = IO.importLinks(rows, allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text, agency: !!c.agency, links: c.links })), TOPICS);
+    } catch (err) {
+      return statusIn(st, err.message || "Couldn't read that file.", "err");
+    }
+    for (const [k, ls] of Object.entries(result.links)) {
+      if (ls.length) agency.links[k] = ls; else delete agency.links[k];
+    }
+    for (const [k, text] of Object.entries(result.edits)) {
+      const c = agency.cards.find((x) => x.id === k);
+      if (c) c.text = text;
+    }
+    let n = agency.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
+    for (const c of result.newCards) {
+      const id = `agency-${++n}`;
+      agency.cards.push({ id, topic: c.topic, text: c.text });
+      if (c.links.length) agency.links[id] = c.links;
+    }
+    agencyUpdated();
+    statusIn(st, IO.summarizeLinks(result.report) + " Try the cards now, then save your customized app (step 4).",
+      result.report.cardsLinked || result.report.newCards ? "ok" : "warn");
+  }
+
+  // the HTML of this app, used as the starting point for a customized copy
+  async function appSource() {
+    if (window.__APP_SOURCE) return window.__APP_SOURCE;
+    try { // running from the source files: use the built single file next to them
+      const r = await fetch("ecc-discussion-cards.html", { cache: "no-store" });
+      if (r.ok) return await r.text();
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  $("#agency-save").onclick = async () => {
+    const st = $("#save-status");
+    const src = await appSource();
+    if (!src) return statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err");
+    const cfg = JSON.parse(JSON.stringify(agency));
+    if ($("#save-timer").checked) cfg.timer = { ...prefs };
+    // the user's own cards become agency cards in the saved file
+    if ($("#save-my-cards").checked && customs.length) {
+      let n = cfg.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
+      for (const c of customs) {
+        const same = cfg.cards.find((x) => x.topic === c.topic && x.text.toLowerCase() === c.text.toLowerCase());
+        const id = same ? same.id : `agency-${++n}`;
+        if (!same) cfg.cards.push({ id, topic: c.topic, text: c.text });
+        if (cfg.links[`my-${c.uid}`] && !cfg.links[id]) cfg.links[id] = cfg.links[`my-${c.uid}`];
+      }
+    }
+    for (const k of Object.keys(cfg.links)) if (k.startsWith("my-")) delete cfg.links[k];
+    cfg.version = 1;
+    cfg.saved = new Date().toISOString();
+    const json = JSON.stringify(cfg).replace(/</g, "\\u003c");
+    const block = /(<script id="agency-config" type="application\/json">)[\s\S]*?(<\/script>)/;
+    if (!block.test(src)) return statusIn(st, "This copy of the app can't be customized (its settings block is missing).", "err");
+    let out = src.replace(block, (m, a, b) => a + json + b);
+    const title = cfg.name ? `${esc(cfg.name)} · ECC Discussion Cards` : "ECC Discussion Cards";
+    out = out.replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
+    const file = `${slug(cfg.name) || "custom"}-ecc-discussion-cards.html`;
+    download(out, file, "text/html;charset=utf-8");
+    const linked = Object.keys(cfg.links).length;
+    statusIn(st, `Saved ${file} with ${linked} linked card${linked === 1 ? "" : "s"} and ${cfg.cards.length} agency card${cfg.cards.length === 1 ? "" : "s"}. Open it to check it, then share it with your staff.`, "ok");
+  };
+
+  // two-step confirm for the destructive buttons
+  function confirmClick(btn, label, action) {
+    btn.onclick = () => {
+      if (!btn.classList.contains("confirm")) {
+        btn.classList.add("confirm");
+        btn.textContent = "Confirm?";
+        setTimeout(() => { btn.classList.remove("confirm"); btn.textContent = label; }, 3000);
+        return;
+      }
+      btn.classList.remove("confirm");
+      btn.textContent = label;
+      action();
+      agencyUpdated();
+    };
+  }
+  confirmClick($("#agency-clear-links"), "Remove all links", () => { agency.links = {}; });
+  confirmClick($("#agency-clear-cards"), "Remove agency cards", () => {
+    for (const c of agency.cards) delete agency.links[c.id];
+    agency.cards = [];
+  });
+  confirmClick($("#agency-discard"), "Undo unsaved changes", () => {
+    agency = JSON.parse(JSON.stringify(fileAgency));
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    $("#agency-name").value = agency.name;
+  });
+
+  // drag a spreadsheet onto the dialog
+  {
+    let depth = 0;
+    const zone = $("#agency-drop");
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    agencyDlg.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add("is-on"); });
+    agencyDlg.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+    agencyDlg.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.classList.remove("is-on"); } });
+    agencyDlg.addEventListener("drop", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      zone.classList.remove("is-on");
+      const f = e.dataTransfer.files[0];
+      if (f) importLinksFile(f);
+    });
+  }
+
+  applyAgencyName();
+  syncTimedUI();
   resetTimer();
   syncPicker();
 })();
