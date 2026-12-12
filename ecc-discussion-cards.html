@@ -1018,7 +1018,7 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
   .picker { padding: 2rem 1.25rem 2.5rem; }
 }
 @media (max-width: 640px) {
-  :root { --cw: min(300px, 78vw, calc((100dvh - 270px) * 0.647)); }
+  :root { --cw: min(300px, 78vw, calc((100dvh - 268px) * 0.647)); }
   .table { grid-template-columns: 1fr; }
   .pile { position: absolute; }
   .draw-pile { left: 50%; top: 50%; transform: translate(-50%, -50%) translate(-6px, 10px) scale(1.55); opacity: .9; }
@@ -1026,6 +1026,13 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
   .icon-btn span { display: none; }
   .icon-btn { padding: .5rem; }
   .kbd-hint { display: none; }
+  /* keep the whole board, timer included, on one screen */
+  .play-bar { padding-top: .6rem; padding-bottom: .25rem; }
+  .table { padding: .5rem 1rem; min-height: calc(var(--ch) + 1rem); }
+  .play-controls { row-gap: .4rem; padding: .25rem 1rem calc(.6rem + env(safe-area-inset-bottom)); }
+  .round-btn { width: 46px; height: 46px; }
+  .flip-btn { min-height: 46px; }
+  .timer-btn, .timer-ring { width: 46px; height: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1108,6 +1115,18 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .hosting-body .choose tbody th { color: #555; font-weight: 600; white-space: nowrap; }
 .hosting-body .choose code { font-size: .82em; }
 @media (max-width: 560px) { .hosting-body .choose { font-size: .8rem; } .hosting-body .choose th, .hosting-body .choose td { padding: .4rem; } }
+
+/* phones held sideways: short screens get a compact bar and controls so the card can be bigger */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --cw: min(320px, 32vw, calc((100dvh - 162px) * 0.647)); }
+  .play-bar { padding-top: .35rem; padding-bottom: .1rem; }
+  .play-title small, .play-logo { display: none; }
+  .table { padding: .25rem 1rem; min-height: calc(var(--ch) + .5rem); }
+  .play-controls { padding: .15rem 1rem calc(.35rem + env(safe-area-inset-bottom)); }
+  .round-btn, .timer-btn, .timer-ring { width: 44px; height: 44px; }
+  .flip-btn { min-height: 44px; }
+  .kbd-hint { display: none; }
+}
 </style>
 </head>
 <body>
