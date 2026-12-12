@@ -49,9 +49,21 @@ pop-up on top of the game board, so nobody leaves the game. Choose **Setup** on 
    and prompt but no `card_id` adds a new agency card.
 3. **Save & share:**
    - **Save editable file:** your master copy. It keeps Setup, so you can open it later and keep editing.
-   - **Export staff file:** a locked copy for staff. It has your branding and pop-up text but no Setup,
-     so the pop-up text can't be changed. It can also include cards written in this browser as agency
-     cards, and a default timer setting.
+   - **Staff version (locked):** has your branding and pop-up text but no Setup, so the pop-up text can't be
+     changed. It can also include cards written in this browser as agency cards, and a default timer setting.
+     - **Publish to GitHub Pages:** puts the staff version online at `https://<username>.github.io/<site-name>/`
+       in one step. The user creates a GitHub access token (a link opens GitHub's token page with the `repo`
+       box ticked), pastes it in, and names the site. The app then creates a public repository, uploads the
+       website in one commit, turns on Pages, and waits until the site is live. It all runs in the browser:
+       the token goes only to `api.github.com`, is used once, and is never saved. Publishing again with the
+       same site name updates the site. An existing repository that wasn't published from this browser is
+       only replaced after a second confirmation.
+     - **Download website (.zip):** the staff version as a website to host on the agency's own web server or
+       free GitHub Pages. Staff open a link, which is the only way it runs on iPads and phones (they can't run
+       an `.html` file from the Files app). The zip holds `index.html`, a web app manifest and home-screen
+       icons (so "Add to Home Screen" works), and `HOW-TO-HOST.html` with step-by-step instructions.
+       The same instructions open from **How to host the website** in Setup.
+     - **Single file for computers (.html):** one file to open from a shared drive or email. It won't run on iPads or phones.
 
 Work in progress is kept in the browser until you save it into a file. When there are unsaved changes,
 a dot appears on the Setup button, and leaving Setup or exporting a staff file prompts you to save the
@@ -59,6 +71,17 @@ editable file first. Saving the editable file again keeps it as the same file, s
 
 Card IDs for the printed cards are `<topic>-<number>` (for example `gis-3`), based on the order in
 `js/cards.js`. Keep that order if you edit the built-in prompts, or pop-up text will move to other cards.
+
+## Hosting the staff website
+
+iPads and phones can't run the app from a downloaded file, so staff use it from a web link. There are two options,
+both explained step by step in [HOW-TO-HOST.html](HOW-TO-HOST.html). The same instructions open from
+**How to host the website** in Setup and are included in the website zip.
+
+- **The agency's own web server:** download the website zip and give it to IT. It's a static site (HTML, a manifest,
+  two icons) that runs on IIS, Apache, nginx, or any server that serves files, and it can stay on the internal network.
+- **Free GitHub Pages:** click **Publish to GitHub Pages** in Setup and paste a GitHub access token, or upload the
+  zip's files to a public repository by hand. GitHub Pages sites are public.
 
 ## Running it
 
@@ -88,14 +111,18 @@ and a hosted copy keep separate card lists; use Export and Import to move cards 
 
 ```
 ecc-discussion-cards.html   single-file build (generated; do not edit by hand)
-build.js            makes the single-file build: node build.js
+build.js            makes the single-file build and HOW-TO-HOST.html: node build.js
+HOW-TO-HOST.html    hosting instructions (generated from js/hosting.js)
 index.html          page markup (topic picker and card table)
 css/styles.css      styles and animations
 js/cards.js         topics, colors, and prompt text
 js/app.js           deck, animations, gestures, timer, card writer, Setup, pop-ups
 js/cardio.js        JSON/CSV import and export of user cards; pop-up text spreadsheet
 js/sheet.js         reads .xlsx and .csv spreadsheets (no libraries)
-tests/              run with: node tests/cardio.test.js && node tests/notes.test.js
+js/zip.js           writes the website .zip (no libraries)
+js/hosting.js       hosting instructions (Setup window and HOW-TO-HOST.html)
+js/ghpublish.js     publishes the website to GitHub Pages through the GitHub REST API
+tests/              run with: node tests/cardio.test.js && node tests/notes.test.js && node tests/zip.test.js && node tests/ghpublish.test.js
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 

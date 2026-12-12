@@ -1021,6 +1021,75 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
   .tabs { gap: 0; padding: 0 .5rem; }
   .tabs button { padding: .8rem .6rem; font-size: .88rem; }
 }
+
+/* staff version: website zip + single file */
+.save-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; }
+.save-actions .btn { margin-top: 0; }
+.save-card .link-btn { padding: .1rem 0; }
+
+/* hosting instructions window */
+.hosting {
+  width: min(760px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  padding: 0; border: 0; border-radius: 20px; overflow: hidden;
+  flex-direction: column; background: #fff; color: #1d1d29;
+  box-shadow: 0 30px 80px -20px rgba(0,0,40,.6);
+}
+.hosting[open] { display: flex; }
+.hosting::backdrop { background: rgba(0, 0, 30, .55); backdrop-filter: blur(2px); }
+.hosting-head { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem 1rem 1.5rem; background: var(--brand); color: #fff; }
+.hosting-head h2 { flex: 1; margin: 0; font-size: 1.25rem; }
+.hosting-head .close-btn { background: rgba(255,255,255,.15); color: #fff; }
+.hosting-head .close-btn:hover { background: rgba(255,255,255,.3); }
+.hosting-body { padding: .5rem 1.5rem 1rem; overflow: auto; line-height: 1.55; font-size: .98rem; }
+.hosting-body h3 { margin: 1.4rem 0 .4rem; font-size: 1.08rem; color: var(--brand); }
+.hosting-body ol, .hosting-body ul { padding-left: 1.3rem; }
+.hosting-body li { margin: .35rem 0; }
+.hosting-body code { background: #ececf3; padding: .05em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: anywhere; }
+.hosting-body .files { list-style: none; padding: 0; }
+.hosting-body .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .7rem .9rem; margin: 1rem 0; }
+.hosting-body .small { font-size: .88rem; color: #4a4a5a; }
+.hosting-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid #e6e6ee; }
+
+/* staff card links */
+.save-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 !important; }
+.gh-last { margin: 0 !important; font-size: .85rem !important; }
+.gh-last a { color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
+
+/* publish to GitHub Pages */
+.gh-mark { width: 26px; height: 26px; flex: none; }
+.gh-pub .field { margin: .6rem 0 .3rem; }
+.gh-pub .field input { width: 100%; max-width: 460px; padding: .65rem .8rem; border: 1.5px solid #cfcfd8; border-radius: 10px; background: #fff; font: inherit; }
+.gh-pub .field input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(0,0,102,.12); }
+.gh-pub .check-row { display: flex; gap: .6rem; align-items: flex-start; }
+.gh-pub .check-row input { margin-top: .3rem; width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--navy); }
+.gh-pub a { color: var(--navy); }
+.gh-steps { list-style: none; padding: 0; margin: 1rem 0; }
+.gh-steps li { position: relative; padding: .35rem 0 .35rem 2rem; color: #888; }
+.gh-steps li::before { content: ""; position: absolute; left: .2rem; top: .55rem; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #ccc; box-sizing: border-box; }
+.gh-steps li.active { color: #1d1d29; font-weight: 700; }
+.gh-steps li.active::before { border-color: var(--navy); border-right-color: transparent; animation: gh-spin .8s linear infinite; }
+.gh-steps li.done { color: #1d1d29; }
+.gh-steps li.done::before { border-color: #2e8540; background: #2e8540; }
+.gh-steps li.done::after { content: ""; position: absolute; left: .55rem; top: .72rem; width: .3rem; height: .55rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gh-steps li.error { color: #b50909; font-weight: 700; }
+.gh-steps li.error::before { border-color: #b50909; background: #b50909; }
+.gh-steps small { display: block; font-weight: 400; color: #666; overflow-wrap: anywhere; }
+@keyframes gh-spin { to { transform: rotate(360deg); } }
+.gh-done { background: #e9f6ec; border: 1px solid #9fd3ab; border-radius: 12px; padding: .8rem 1rem; }
+.gh-done p { margin: .3rem 0; }
+.gh-link { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: 1.05rem; }
+.gh-link a { font-weight: 700; overflow-wrap: anywhere; }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .gh-steps li.active::before { animation: none; } }
+
+/* hosting instructions: comparison table and sub-headings */
+.hosting-body h4 { margin: 1.1rem 0 .3rem; font-size: 1rem; color: #222; }
+.hosting-body .choose { width: 100%; border-collapse: collapse; margin: .9rem 0; font-size: .9rem; border: 1px solid #e6e6ee; border-radius: 12px; overflow: hidden; }
+.hosting-body .choose th, .hosting-body .choose td { padding: .5rem .65rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e6e6ee; }
+.hosting-body .choose thead th { background: #f1f1f7; color: var(--brand); }
+.hosting-body .choose tbody th { color: #555; font-weight: 600; white-space: nowrap; }
+.hosting-body .choose code { font-size: .82em; }
+@media (max-width: 560px) { .hosting-body .choose { font-size: .8rem; } .hosting-body .choose th, .hosting-body .choose td { padding: .4rem; } }
 </style>
 </head>
 <body>
@@ -1344,14 +1413,23 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
         </article>
         <article class="save-card">
           <span class="save-ico locked" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-          <h2>Staff file (locked)</h2>
-          <p>The file to share with staff. It has your branding and pop-up text, but no Setup, so the pop-up
-            text can't be changed.</p>
+          <h2>Staff version (locked)</h2>
+          <p>What staff use. It has your branding and pop-up text, but no Setup, so the pop-up
+            text can't be changed. Host the website on your own server or free GitHub Pages and share the link:
+            that's the version that works on iPads and phones.</p>
           <label class="check-row" id="lock-my-row"><input type="checkbox" id="lock-my-cards" checked>
             Include the <span id="lock-my-count">0</span> card(s) written in this browser</label>
           <label class="check-row"><input type="checkbox" id="lock-timer" checked>
             Start staff with this timer setting (<span id="lock-timer-desc"></span>)</label>
-          <button type="button" class="btn btn-locked" id="export-locked"><span>Export staff file</span></button>
+          <div class="save-actions">
+            <button type="button" class="btn btn-locked" id="gh-open"><span>Publish to GitHub Pages</span></button>
+            <button type="button" class="btn btn-ghost" id="export-site"><span>Download website (.zip)</span></button>
+          </div>
+          <p class="save-links">
+            <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
+            <button type="button" class="link-btn" id="export-locked">Single file for computers (.html)</button>
+          </p>
+          <p class="gh-last" id="gh-last" hidden></p>
         </article>
       </div>
       <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
@@ -1376,6 +1454,86 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
     </div>
     <div class="note-pop-body" id="note-pop-body"></div>
     <p class="note-pop-foot" id="note-pop-foot"></p>
+  </dialog>
+
+  <!-- ============ HOSTING INSTRUCTIONS ============ -->
+  <dialog id="hosting" class="hosting" aria-labelledby="hosting-title">
+    <div class="hosting-head">
+      <h2 id="hosting-title">How to host your website</h2>
+      <button type="button" class="close-btn" id="hosting-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hosting-body" id="hosting-body"></div>
+    <div class="hosting-foot">
+      <button type="button" class="btn btn-ghost" id="hosting-download"><span>Download these instructions</span></button>
+      <button type="button" class="btn btn-primary" id="hosting-site"><span>Download website (.zip)</span></button>
+    </div>
+  </dialog>
+
+  <!-- ============ PUBLISH TO GITHUB PAGES ============ -->
+  <dialog id="gh-pub" class="hosting gh-pub" aria-labelledby="gh-title">
+    <div class="hosting-head">
+      <svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>
+      <h2 id="gh-title">Publish to GitHub Pages</h2>
+      <button type="button" class="close-btn" id="gh-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hosting-body">
+      <form id="gh-form" autocomplete="off">
+        <p class="lead">Puts the staff version online for free at an address like
+          <code>https://<em>your-name</em>.github.io/<em>ecc-cards</em>/</code>. Staff open the link on any computer, phone, or iPad.</p>
+
+        <h3>1. Get a GitHub access token</h3>
+        <ol>
+          <li>No GitHub account yet? <a href="https://github.com/signup" target="_blank" rel="noopener">Create a free one</a>.
+            Your username becomes part of the address, so pick something like your agency's name.</li>
+          <li><a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=ECC%20Discussion%20Cards%20publishing" target="_blank" rel="noopener" id="gh-token-link"><strong>Open GitHub's token page</strong></a>
+            (it opens with the right box already ticked). Set <strong>Expiration</strong> to <strong>7 days</strong>,
+            scroll down, and click <strong>Generate token</strong>.</li>
+          <li>Copy the token (it starts with <code>ghp_</code>) and paste it here.</li>
+        </ol>
+        <label class="field"><span class="field-label">Access token</span>
+          <input type="password" id="gh-token" placeholder="ghp_…" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+        </label>
+        <p class="small">The token works like a password for your GitHub account. This page sends it only to GitHub, uses it once, and doesn't save it.
+          When you're done, you can delete it on the same GitHub page.</p>
+
+        <h3>2. Name your site</h3>
+        <label class="field"><span class="field-label">Site name</span>
+          <input type="text" id="gh-repo" spellcheck="false" autocapitalize="off" maxlength="100" required>
+        </label>
+        <p class="small">Letters, numbers, and dashes. Your address will be <code id="gh-url-preview"></code></p>
+
+        <div class="warn">
+          <label class="check-row"><input type="checkbox" id="gh-public" required>
+            <span>I understand the site is <strong>public</strong>: anyone with the link can see it, and it can show up in search results.
+            The pop-up text has nothing we wouldn't post publicly.</span></label>
+        </div>
+        <p class="io-status" id="gh-status" role="status" aria-live="polite"></p>
+
+        <ol class="gh-steps" id="gh-steps" hidden>
+          <li data-step="auth">Checking the token</li>
+          <li data-step="repo">Creating the repository</li>
+          <li data-step="upload">Uploading the website</li>
+          <li data-step="pages">Turning on GitHub Pages</li>
+          <li data-step="live">Waiting for the site to go live (usually 1&ndash;2 minutes)</li>
+        </ol>
+        <div class="gh-done" id="gh-done" hidden>
+          <p><strong>Your site is published.</strong> Share this link with staff:</p>
+          <p class="gh-link"><a id="gh-site-link" target="_blank" rel="noopener"></a>
+            <button type="button" class="mini-btn" id="gh-copy">Copy link</button></p>
+          <p class="small" id="gh-done-note"></p>
+          <p class="small">To update it later: open your editable file, make changes in Setup, and publish again with the same site name
+            (you'll need a new token if the old one has expired).</p>
+        </div>
+      </form>
+    </div>
+    <div class="hosting-foot">
+      <button type="button" class="btn btn-ghost" id="gh-cancel"><span>Close</span></button>
+      <button type="submit" form="gh-form" class="btn btn-primary" id="gh-go"><span>Publish</span></button>
+    </div>
   </dialog>
 
   <!-- ============ PROMPT: save the editable file ============ -->
@@ -1993,6 +2151,478 @@ window.TOPICS.push({
 
   root.SheetReader = { readSheetFile };
 })(window);
+
+// ---- js/zip.js
+/* Minimal .zip writer (no libraries). Files are compressed with the browser's
+   CompressionStream("deflate-raw") when it exists, otherwise stored as-is.
+   Zip.make([{ name, data }]) -> Promise<Blob>; data is a string, Uint8Array, or Blob. */
+(function () {
+  "use strict";
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  async function toBytes(data) {
+    if (data instanceof Uint8Array) return data;
+    if (typeof data === "string") return new TextEncoder().encode(data);
+    if (data && typeof data.arrayBuffer === "function") return new Uint8Array(await data.arrayBuffer());
+    throw new TypeError("Zip: unsupported data");
+  }
+
+  async function deflate(bytes) {
+    if (typeof CompressionStream === "undefined") return null;
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  // MS-DOS date and time, as zip headers store them
+  function dosTime(d) {
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+    };
+  }
+
+  async function make(files, when = new Date()) {
+    const { time, date } = dosTime(when);
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const raw = await toBytes(f.data);
+      const packed = await deflate(raw);
+      const useDeflate = packed && packed.length < raw.length;
+      const body = useDeflate ? packed : raw;
+      const name = enc.encode(f.name);
+      const crc = crc32(raw);
+
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);              // version needed
+      local.setUint16(6, 0x0800, true);          // UTF-8 names
+      local.setUint16(8, useDeflate ? 8 : 0, true);
+      local.setUint16(10, time, true);
+      local.setUint16(12, date, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, body.length, true);
+      local.setUint32(22, raw.length, true);
+      local.setUint16(26, name.length, true);
+      local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), name, body);
+
+      const cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true);
+      cen.setUint16(4, 20, true);                // version made by
+      cen.setUint16(6, 20, true);
+      cen.setUint16(8, 0x0800, true);
+      cen.setUint16(10, useDeflate ? 8 : 0, true);
+      cen.setUint16(12, time, true);
+      cen.setUint16(14, date, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, body.length, true);
+      cen.setUint32(24, raw.length, true);
+      cen.setUint16(28, name.length, true);
+      cen.setUint32(38, 0o100644 << 16, true);   // regular file, rw-r--r--
+      cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), name);
+
+      offset += 30 + name.length + body.length;
+    }
+
+    const cenSize = central.reduce((n, p) => n + p.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, cenSize, true);
+    end.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+  }
+
+  const api = { make, crc32 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.Zip = api;
+})();
+
+// ---- js/hosting.js
+/* Hosting instructions: the agency's own web server, or free GitHub Pages. One source for every place
+   they appear: the "How to host the website" window in Setup, HOW-TO-HOST.html inside the website zip,
+   and HOW-TO-HOST.html in the repository (written by build.js).
+   Plain HTML with no scripts, so it also reads fine in a file preview (like the iPad Files app). */
+(function () {
+  "use strict";
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const FILES = [
+    ["index.html", "the app itself (your branding and pop-up text are built in)"],
+    ["manifest.webmanifest", "lets phones and iPads add it to the home screen like an app"],
+    ["icon-180.png, icon-512.png", "home screen icons"],
+    ["HOW-TO-HOST.html", "these instructions (safe to upload too, or leave it out)"],
+  ];
+
+  // Instruction body. opts: { name: agency name, zip: zip file name }
+  function content(opts = {}) {
+    const zip = esc(opts.zip || "the website .zip file");
+    return `
+<p class="lead">Staff use the cards from a web link, on a computer, phone, or iPad. (iPads and phones can't run the app
+from a downloaded file.) There are two ways to put it online. Pick the one that fits your agency.</p>
+
+<table class="choose">
+  <thead><tr><th></th><th>A. Your agency's web server</th><th>B. Free GitHub Pages</th></tr></thead>
+  <tbody>
+    <tr><th>Who sees it</th><td>Can stay on your internal network</td><td><strong>Public</strong>: anyone with the link</td></tr>
+    <tr><th>Who does it</th><td>Your IT team (or whoever runs the server)</td><td>You, in a web browser</td></tr>
+    <tr><th>Time</th><td>About 15 minutes for IT</td><td>About 10 minutes</td></tr>
+    <tr><th>Cost</th><td>Uses a server you already have</td><td>Free</td></tr>
+    <tr><th>Address</th><td><code>https://intranet.youragency.gov/ecc-cards/</code></td><td><code>https://your-name.github.io/ecc-cards/</code></td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+  <strong>Check your pop-up text first.</strong> A GitHub Pages site is public and can show up in search results.
+  If your pop-up text includes anything you wouldn't post publicly (internal phone numbers, door codes, passwords,
+  radio channel plans, staffing details), use option A and keep the site on your internal network.
+</div>
+
+<h3>Option A: your agency's own web server</h3>
+<p><strong>1. Get the files.</strong> In Setup, on <strong>Save &amp; share</strong>, click <strong>Download website (.zip)</strong>.
+Unzip <strong>${zip}</strong>: on Windows, right-click it and choose <em>Extract All</em>; on a Mac, double-click it.
+You'll have these files:</p>
+<ul class="files">${FILES.map(([f, d]) => `<li><code>${f}</code> &ndash; ${d}</li>`).join("")}</ul>
+<p><strong>2. Send them to IT</strong> with this page, or follow the steps below if you manage the server yourself.</p>
+
+<h4>For IT</h4>
+<ol>
+  <li>The site is static: plain HTML, a JSON manifest, and two PNG icons. No database, server code, or build step.
+    It runs on any web server that serves files: IIS, Apache, nginx, a NAS, or an intranet portal that serves plain files.</li>
+  <li>Make a folder for it, for example <code>ecc-cards</code> (on IIS, under <code>C:\\inetpub\\wwwroot\\</code>,
+    or as its own site or virtual directory). Copy <strong>all</strong> the files into it, keeping their names.
+    <code>index.html</code> must be the default document (it is by default on IIS, Apache, and nginx).</li>
+  <li>Serve it over <strong>HTTPS</strong> if you can. It works over HTTP, but some browsers limit
+    <em>Add to Home Screen</em> on plain HTTP.</li>
+  <li><strong>MIME type:</strong> make sure <code>.webmanifest</code> is served as <code>application/manifest+json</code>.
+    Older IIS and nginx versions don't know this extension: IIS returns 404 for it (add it under the site's
+    <em>MIME Types</em>), nginx serves it as a download (add it to <code>mime.types</code>). The cards work either way;
+    only the home-screen icon is affected.</li>
+  <li><strong>Network access:</strong> the app needs nothing from the internet. If staff have internet access it loads the
+    Libre Franklin font from Google Fonts; without it, it uses the system font. It sends no data anywhere.</li>
+  <li>Open the address in a browser. The cards should appear with your agency name and logo. Send staff the link.</li>
+</ol>
+<p class="small">SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of showing them, so they
+generally won't work as a host unless your administrators allow it.</p>
+
+<h3>Option B: free GitHub Pages</h3>
+<p>GitHub is a free service for hosting code and websites. You need a free account; your username becomes part of
+the address, so pick something like your agency's name (for example <code>lakeside911</code>).</p>
+
+<h4>The easy way: Publish to GitHub Pages</h4>
+<ol>
+  <li><strong>Create a free account</strong> at <code>github.com/signup</code> (skip if you have one) and confirm your email address.</li>
+  <li>Open your <strong>editable file</strong>, choose <strong>Setup</strong>, go to <strong>Save &amp; share</strong>,
+    and click <strong>Publish to GitHub Pages</strong>.</li>
+  <li>Click <strong>Open GitHub's token page</strong>. GitHub opens a <em>New personal access token</em> page with the
+    <strong>repo</strong> box already ticked. Set <strong>Expiration</strong> to <strong>7 days</strong>, scroll to the
+    bottom, and click <strong>Generate token</strong>.</li>
+  <li>Copy the token (it starts with <code>ghp_</code>; GitHub shows it only once) and paste it into the
+    <em>Access token</em> box.</li>
+  <li>Check the <strong>site name</strong> (it becomes the end of the address), tick the box confirming the site is public,
+    and click <strong>Publish</strong>.</li>
+  <li>Wait for the checklist to finish (usually 1&ndash;2 minutes). Click <strong>Copy link</strong> and send it to staff.</li>
+  <li><strong>Optional, recommended:</strong> delete the token when you're done. On GitHub, click your picture (top right)
+    &rarr; <strong>Settings</strong> &rarr; <strong>Developer settings</strong> &rarr; <strong>Personal access tokens</strong>
+    &rarr; <strong>Tokens (classic)</strong> &rarr; <strong>Delete</strong>. It also expires on its own after 7 days.</li>
+</ol>
+<p class="small">The token works like a password for your GitHub account. The app sends it only to GitHub, uses it once,
+and doesn't save it. If your agency's network blocks GitHub, publish from another network or use the manual steps.</p>
+
+<h4>By hand, without a token</h4>
+<ol>
+  <li><strong>Get the files:</strong> click <strong>Download website (.zip)</strong> and unzip <strong>${zip}</strong>
+    (on Windows: right-click &rarr; <em>Extract All</em>; on a Mac or iPad: open it).</li>
+  <li><strong>Create a repository</strong> (a folder for the site): on GitHub, click <strong>+</strong> (top right) &rarr;
+    <strong>New repository</strong>. Name it, for example <code>ecc-cards</code>. Choose <strong>Public</strong>
+    (free accounts need this for Pages). Click <strong>Create repository</strong>.</li>
+  <li><strong>Upload the files:</strong> on the new repository's page, click <strong>uploading an existing file</strong>.
+    Drag in all the files from the unzipped folder (the files, not the folder or the zip), or click
+    <em>choose your files</em> and select them all. Click <strong>Commit changes</strong>.</li>
+  <li><strong>Turn on the website:</strong> go to <strong>Settings &rarr; Pages</strong>. Under <em>Build and deployment</em>,
+    set Source to <strong>Deploy from a branch</strong>, Branch to <strong>main</strong> and <strong>/ (root)</strong>,
+    then click <strong>Save</strong>.</li>
+  <li><strong>Wait a minute or two</strong> and refresh the Pages settings page. It shows your address, for example
+    <code>https://lakeside911.github.io/ecc-cards/</code>. Open it to check, then send it to staff.</li>
+</ol>
+<p class="small">GitHub Pages limits: a site can be up to 1 GB (this one is under 1 MB) with about 100 GB of traffic a month,
+far more than a discussion-card site uses.</p>
+
+<h3>Updating the site later</h3>
+<ol>
+  <li>Open your <strong>editable file</strong>, choose <strong>Setup</strong>, make your changes, and save the editable file again.</li>
+  <li>Then put the new version online the same way as before:
+    <ul>
+      <li><strong>Agency server:</strong> download a new website zip and have IT replace the old files with the new ones.</li>
+      <li><strong>GitHub, easy way:</strong> click <strong>Publish to GitHub Pages</strong> again with the same site name
+        (create a new token if the old one has expired or was deleted).</li>
+      <li><strong>GitHub, by hand:</strong> download a new zip, then in your repository use <strong>Add file &rarr; Upload files</strong>;
+        files with the same names are replaced.</li>
+    </ul></li>
+  <li>Changes show up within a few minutes. Staff may need to refresh the page.</li>
+</ol>
+
+<h3>For staff on iPads and phones</h3>
+<p>Open the link in Safari (iPad, iPhone) or Chrome (Android), then tap <strong>Share &rarr; Add to Home Screen</strong>
+(on Android: the &vellip; menu &rarr; <strong>Add to Home screen</strong>). It opens full screen like an app, with your
+agency's icon. Cards staff write themselves are saved on their own device.</p>
+
+<h3>If something doesn't look right</h3>
+<ul>
+  <li><strong>GitHub shows a 404 page:</strong> the site is still being set up. Wait two minutes and refresh.</li>
+  <li><strong>The page shows code or plain text, with no card pictures:</strong> it's being opened as a file (for example
+    in the iPad Files app), not from the web link. Open the link in a browser instead.</li>
+  <li><strong>Staff see an old version:</strong> refresh the page. On an iPad home-screen app, close it and open it again.</li>
+  <li><strong>The home-screen icon is blank:</strong> the server isn't serving <code>.webmanifest</code> files (see the MIME type note for IT).</li>
+</ul>`;
+  }
+
+  // A complete, standalone page (HOW-TO-HOST.html in the zip)
+  function page(opts = {}) {
+    const title = `${opts.name ? `${esc(opts.name)}: ` : ""}How to host your ECC Discussion Cards website`;
+    const brand = /^#[0-9a-f]{6}$/i.test(opts.color || "") ? opts.color : "#000066";
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+  body { margin: 0; background: #f3f3f7; color: #1d1d29; font: 17px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  header { border-left: 6px solid ${brand}; padding: .25rem 0 .25rem 1rem; margin-bottom: 1.5rem; }
+  h1 { margin: 0; font-size: 1.7rem; line-height: 1.2; color: ${brand}; }
+  header p { margin: .3rem 0 0; color: #555; }
+  h3 { margin: 2rem 0 .5rem; font-size: 1.2rem; color: ${brand}; }
+  ol, ul { padding-left: 1.4rem; } li { margin: .4rem 0; }
+  code { background: #e6e6ef; padding: .05em .35em; border-radius: 5px; font-size: .92em; word-break: break-word; }
+  .lead { font-size: 1.08rem; }
+  .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .8rem 1rem; margin: 1.25rem 0; }
+  .small { font-size: .92rem; color: #4a4a5a; }
+  .files { list-style: none; padding: 0; } .files li { margin: .25rem 0; }
+  h4 { margin: 1.4rem 0 .3rem; font-size: 1.05rem; }
+  .choose { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; background: #fff; border-radius: 12px; overflow: hidden; }
+  .choose th, .choose td { padding: .55rem .7rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e6e6ee; }
+  .choose thead th { background: ${brand}; color: #fff; }
+  .choose tbody th { color: #555; font-weight: 600; white-space: nowrap; }
+  @media (max-width: 560px) { .choose { font-size: .85rem; } .choose th, .choose td { padding: .45rem; } }
+  @media print { body { background: #fff; } .warn { border-color: #999; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>How to host your ECC Discussion Cards website</h1>
+  <p>${opts.name ? `Prepared for ${esc(opts.name)}` : "For agencies setting up the ECC Discussion Cards app"}</p>
+</header>
+${content(opts)}
+</main>
+</body>
+</html>
+`;
+  }
+
+  const api = { content, page };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.Hosting = api;
+})();
+
+// ---- js/ghpublish.js
+/* Publishes the staff website to GitHub Pages straight from the browser, using a
+   personal access token the user pastes in. No server of ours is involved: every call
+   goes from this page to api.github.com. The token is never stored.
+
+   GHPublish.check({ token, repo })           -> { login, exists, isPrivate }
+   GHPublish.publish({ token, repo, files, onStep, description })
+       files: [{ path, bytes: Uint8Array }]
+       onStep(step, state, detail): step is auth | repo | upload | pages | live,
+                                    state is active | done | error
+       -> { url, owner, repo, created, built } */
+(function () {
+  "use strict";
+
+  const API = "https://api.github.com";
+  const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function b64(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
+  // Friendly text for what went wrong
+  function explain(e) {
+    if (e.friendly) return e.friendly;
+    if (e.status === 401) return "GitHub didn't accept that token. Check that you copied all of it and that it hasn't expired.";
+    if (e.status === 403 && /rate limit/i.test(e.message)) return "GitHub is limiting requests right now. Wait a few minutes and try again.";
+    if (e.status === 403 || e.status === 404) return "The token doesn't have permission for this. Create a new token with the \"repo\" box ticked (see step 1).";
+    if (e.status === 422) return `GitHub said: ${e.message}`;
+    if (e.name === "TypeError") return "Couldn't reach GitHub. Check your internet connection. Some agency networks block GitHub; try another network.";
+    return e.message || "Something went wrong talking to GitHub.";
+  }
+
+  function client(token, fetchFn = fetch) {
+    return async function api(method, path, body) {
+      const r = await fetchFn(API + path, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: "no-store",
+      });
+      let data = null;
+      if (r.status !== 204) { try { data = await r.json(); } catch { data = null; } }
+      if (!r.ok) {
+        const e = new Error((data && data.message) || `GitHub error ${r.status}`);
+        e.status = r.status;
+        e.data = data;
+        throw e;
+      }
+      return { data, scopes: r.headers.get("x-oauth-scopes") };
+    };
+  }
+
+  async function whoami(api) {
+    const { data, scopes } = await api("GET", "/user");
+    // Classic tokens list their scopes; fine-grained tokens don't (null).
+    if (scopes != null && !/(^|,\s*)(repo|public_repo)(\s*,|$)/.test(scopes)) {
+      const e = new Error("missing scope");
+      e.friendly = "This token can't create repositories. Create a new token with the \"repo\" box ticked (see step 1).";
+      throw e;
+    }
+    return data.login;
+  }
+
+  async function getRepo(api, owner, repo) {
+    try { return (await api("GET", `/repos/${owner}/${repo}`)).data; }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  }
+
+  async function check({ token, repo, fetch: f }) {
+    if (!REPO_RE.test(repo || "")) throw Object.assign(new Error("bad name"), { friendly: "Use only letters, numbers, dashes, dots, and underscores for the site name." });
+    const api = client(token, f);
+    try {
+      const login = await whoami(api);
+      const r = await getRepo(api, login, repo);
+      return { login, exists: !!r, isPrivate: !!(r && r.private) };
+    } catch (e) { e.friendly = explain(e); throw e; }
+  }
+
+  async function publish({ token, repo, files, onStep = () => {}, description = "ECC Discussion Cards", message = "Publish ECC Discussion Cards", fetch: f, pollMs = 4000, maxWaitMs = 180000 }) {
+    const api = client(token, f);
+    let step = "auth";
+    try {
+      onStep("auth", "active");
+      const owner = await whoami(api);
+      onStep("auth", "done", owner);
+
+      step = "repo";
+      onStep("repo", "active");
+      let info = await getRepo(api, owner, repo);
+      const created = !info;
+      if (!info) {
+        info = (await api("POST", "/user/repos", {
+          name: repo, description, private: false, auto_init: true,
+          has_issues: false, has_projects: false, has_wiki: false,
+        })).data;
+      }
+      if (info.private) throw Object.assign(new Error("private"), { friendly: `"${repo}" is a private repository. Free GitHub Pages needs a public one: pick a different site name.` });
+      const branch = info.default_branch || "main";
+      onStep("repo", "done", `${owner}/${repo}`);
+
+      step = "upload";
+      onStep("upload", "active");
+      // A brand-new repository can take a moment before its first commit is readable.
+      let ref;
+      for (let i = 0; ; i++) {
+        try { ref = (await api("GET", `/repos/${owner}/${repo}/git/ref/heads/${branch}`)).data; break; }
+        catch (e) { if (i >= 6 || (e.status !== 404 && e.status !== 409)) throw e; await sleep(1500); }
+      }
+      const parent = ref.object.sha;
+      const baseTree = (await api("GET", `/repos/${owner}/${repo}/git/commits/${parent}`)).data.tree.sha;
+      const tree = [];
+      for (const file of files) {
+        const blob = (await api("POST", `/repos/${owner}/${repo}/git/blobs`, { content: b64(file.bytes), encoding: "base64" })).data;
+        tree.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      const newTree = (await api("POST", `/repos/${owner}/${repo}/git/trees`, { base_tree: baseTree, tree })).data;
+      const commit = (await api("POST", `/repos/${owner}/${repo}/git/commits`, { message, tree: newTree.sha, parents: [parent] })).data;
+      await api("PATCH", `/repos/${owner}/${repo}/git/refs/heads/${branch}`, { sha: commit.sha });
+      onStep("upload", "done", `${files.length} files`);
+
+      step = "pages";
+      onStep("pages", "active");
+      let pages = null;
+      try { pages = (await api("GET", `/repos/${owner}/${repo}/pages`)).data; }
+      catch (e) { if (e.status !== 404) throw e; }
+      if (!pages) {
+        try {
+          pages = (await api("POST", `/repos/${owner}/${repo}/pages`, { source: { branch, path: "/" } })).data;
+        } catch (e) {
+          if (e.status !== 409) throw Object.assign(e, { friendly: `Your files are uploaded, but GitHub wouldn't turn on Pages (${e.message}). Finish by hand: on github.com open ${owner}/${repo} → Settings → Pages, choose "Deploy from a branch", ${branch}, / (root), and Save.` });
+          pages = (await api("GET", `/repos/${owner}/${repo}/pages`)).data;
+        }
+      }
+      const url = (pages && pages.html_url) || `https://${owner}.github.io/${repo}/`;
+      onStep("pages", "done", url);
+
+      step = "live";
+      onStep("live", "active");
+      let built = false;
+      const until = Date.now() + maxWaitMs;
+      while (Date.now() < until) {
+        await sleep(pollMs);
+        try {
+          const b = (await api("GET", `/repos/${owner}/${repo}/pages/builds/latest`)).data;
+          if (b && b.status === "built" && (!b.commit || b.commit === commit.sha)) { built = true; break; }
+          if (b && b.status === "errored") break;
+        } catch (e) { if (e.status !== 404) break; }
+      }
+      onStep("live", "done", built ? "live" : "building");
+      return { url, owner, repo, created, built };
+    } catch (e) {
+      e.friendly = explain(e);
+      onStep(step, "error", e.friendly);
+      throw e;
+    }
+  }
+
+  const api = { check, publish, explain, b64, REPO_RE };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.GHPublish = api;
+})();
 
 // ---- js/app.js
 (() => {
@@ -3328,9 +3958,9 @@ window.TOPICS.push({
       $("#lock-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}${prefs.chime ? ", chime" : ""}` : "not timed";
     }
 
-    // Writes a copy of this app with the settings baked in. Returns the file name, or null.
+    // Builds a copy of this app with the settings baked in: { html, cfg, base }, or null.
     let savedThisSession = false;
-    async function saveFile(locked) {
+    async function buildCopy(locked) {
       const st = $("#save-status");
       const src = await appSource();
       if (!src) { statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err"); selectTab("save"); return null; }
@@ -3360,9 +3990,16 @@ window.TOPICS.push({
       if (!block.test(src)) { statusIn(st, "This copy of the app can't be saved (its settings block is missing).", "err"); return null; }
       let html = src.replace(block, (m, a, b) => a + json + b);
       html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${cfg.name ? `${esc(cfg.name)} · ` : ""}ECC Discussion Cards</title>`);
-      const base = slug(cfg.name) || "agency";
-      const file = locked ? `${base}-ecc-discussion-cards.html` : `${base}-ecc-cards-EDITABLE.html`;
-      download(html, file, "text/html;charset=utf-8");
+      return { html, cfg, base: slug(cfg.name) || "agency" };
+    }
+
+    // Saves the editable file, or the locked single-file staff copy. Returns the file name, or null.
+    async function saveFile(locked) {
+      const st = $("#save-status");
+      const copy = await buildCopy(locked);
+      if (!copy) return null;
+      const file = locked ? `${copy.base}-ecc-discussion-cards.html` : `${copy.base}-ecc-cards-EDITABLE.html`;
+      download(copy.html, file, "text/html;charset=utf-8");
       if (!locked) {
         savedSetup = clone(setup);
         savedThisSession = true;
@@ -3377,18 +4014,248 @@ window.TOPICS.push({
       return file;
     }
 
+    // The staff version as website files: index.html, manifest, icons (+ instructions for the zip).
+    async function buildSite({ instructions = true } = {}) {
+      const copy = await buildCopy(true);
+      if (!copy) return null;
+      const { cfg, base } = copy;
+      const color = cfg.color || "#000066";
+      const title = cfg.name ? `${cfg.name} ECC Discussion Cards` : "ECC Discussion Cards";
+      const head = [
+        '<link rel="manifest" href="manifest.webmanifest">',
+        '<link rel="apple-touch-icon" href="icon-180.png">',
+        '<meta name="apple-mobile-web-app-capable" content="yes">',
+        '<meta name="mobile-web-app-capable" content="yes">',
+        `<meta name="apple-mobile-web-app-title" content="${esc(cfg.name ? cfg.name.slice(0, 24) : "ECC Cards")}">`,
+      ].map((l) => "  " + l).join("\n");
+      const html = copy.html
+        .replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${color}">`)
+        .replace("</head>", `${head}\n</head>`);
+      const manifest = {
+        name: title,
+        short_name: cfg.name ? cfg.name.slice(0, 24) : "ECC Cards",
+        description: "Discussion cards for Emergency Communication Center staff.",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: color,
+        icons: [
+          { src: "icon-180.png", sizes: "180x180", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        ],
+      };
+      let icons;
+      try { icons = await makeIcons(cfg); } catch { icons = null; }
+      const files = [
+        { name: "index.html", data: html },
+        { name: "manifest.webmanifest", data: JSON.stringify(manifest, null, 2) + "\n" },
+        ...(icons ? [{ name: "icon-180.png", data: icons[180] }, { name: "icon-512.png", data: icons[512] }] : []),
+      ];
+      if (instructions) files.push({ name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) });
+      return { files, base, cfg };
+    }
+
+    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
+    async function saveSite() {
+      const st = $("#save-status");
+      statusIn(st, "Building the website…", "");
+      const site = await buildSite();
+      if (!site) return null;
+      const zip = await window.Zip.make(site.files);
+      const file = `${site.base}-ecc-cards-website.zip`;
+      download(zip, file, "application/zip");
+      statusIn(st, `Downloaded ${file}. Unzip it and put all the files on your web server or GitHub Pages. The zip includes HOW-TO-HOST.html with step-by-step instructions.`, "ok");
+      renderSaveTab();
+      return file;
+    }
+
+    // Home-screen icons: the agency logo (or the NCSWIC logo) on a white tile edged in the brand color.
+    async function makeIcons(cfg) {
+      const src = cfg.logo || asset("assets/ncswic-logo.png");
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const draw = (size) => {
+        const c = Object.assign(document.createElement("canvas"), { width: size, height: size });
+        const g = c.getContext("2d");
+        g.fillStyle = cfg.color || "#000066";
+        g.fillRect(0, 0, size, size);
+        const pad = size * 0.06, r = size * 0.16;
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.roundRect ? g.roundRect(pad, pad, size - pad * 2, size - pad * 2, r) : g.rect(pad, pad, size - pad * 2, size - pad * 2);
+        g.fill();
+        const box = size * 0.68;
+        const w = img.naturalWidth || img.width || box, h = img.naturalHeight || img.height || box;
+        const k = Math.min(box / w, box / h);
+        g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+        return new Promise((res) => c.toBlob(res, "image/png"));
+      };
+      return { 180: await draw(180), 512: await draw(512) };
+    }
+
+    // Before a locked export: offer to save the editable file first. Returns false to cancel.
+    async function offerSaveFirst(skipLabel) {
+      if (!isDirty() && savedThisSession) return true;
+      const choice = await promptSave(isDirty()
+        ? "The staff version is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
+        : "The staff version is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
+      skipLabel);
+      if (choice === "cancel") return false;
+      if (choice === "save" && !(await saveFile(false))) return false;
+      return true;
+    }
+
     $("#save-editable").onclick = () => saveFile(false);
-    $("#export-locked").onclick = async () => {
-      if (isDirty() || !savedThisSession) {
-        const choice = await promptSave(isDirty()
-          ? "The staff file is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
-          : "The staff file is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
-        "Export staff file only");
-        if (choice === "cancel") return;
-        if (choice === "save" && !(await saveFile(false))) return;
-      }
-      await saveFile(true);
+    $("#export-locked").onclick = async () => { if (await offerSaveFirst("Export staff file only")) await saveFile(true); };
+    $("#export-site").onclick = async () => { if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // Hosting instructions
+    const hostDlg = $("#hosting");
+    $("#hosting-open").onclick = () => {
+      $("#hosting-body").innerHTML = window.Hosting.content({ name: setup.name, zip: `${slug(setup.name) || "agency"}-ecc-cards-website.zip` });
+      hostDlg.showModal();
+      $("#hosting-body").scrollTop = 0;
+      if (!reduceMotion) hostDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     };
+    $("#hosting-close").onclick = () => hostDlg.close();
+    hostDlg.addEventListener("click", (e) => { if (e.target === hostDlg) hostDlg.close(); });
+    $("#hosting-download").onclick = () => {
+      const base = slug(setup.name) || "agency";
+      download(window.Hosting.page({ name: setup.name, color: setup.color, zip: `${base}-ecc-cards-website.zip` }), "HOW-TO-HOST.html", "text/html;charset=utf-8");
+    };
+    $("#hosting-site").onclick = async () => { hostDlg.close(); if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // ---------- Publish to GitHub Pages (token pasted by the user; never stored)
+    const GH_KEY = "ecc-discussion-cards:github";
+    const ghLast = () => { try { return JSON.parse(localStorage.getItem(GH_KEY)) || null; } catch { return null; } };
+    const ghDlg = $("#gh-pub");
+    const ghTok = $("#gh-token"), ghRepo = $("#gh-repo"), ghSt = $("#gh-status");
+    let ghBusy = false, ghConfirmed = "";
+
+    function renderGhLast() {
+      const last = ghLast();
+      const el = $("#gh-last");
+      el.hidden = !last;
+      if (last) el.innerHTML = `Published to <a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.url.replace(/^https:\/\//, ""))}</a>`;
+    }
+    function ghPreview() {
+      const repo = ghRepo.value.trim();
+      const owner = ghLast()?.owner || "your-name";
+      $("#gh-url-preview").textContent = repo ? `https://${owner}.github.io/${repo}/` : "";
+    }
+    function ghSteps(reset) {
+      const list = $("#gh-steps");
+      if (reset) { list.hidden = false; list.querySelectorAll("li").forEach((li) => { li.className = ""; li.querySelector("small")?.remove(); }); }
+      return (step, state, detail) => {
+        const li = list.querySelector(`[data-step="${step}"]`);
+        if (!li) return;
+        li.className = state;
+        li.querySelector("small")?.remove();
+        if (detail && state !== "active" && step !== "pages") li.insertAdjacentHTML("beforeend", `<small>${esc(detail === "building" ? "Still building: the link may take another minute or two to work." : detail === "live" ? "Live" : detail)}</small>`);
+      };
+    }
+    function ghLock(on) {
+      ghBusy = on;
+      $("#gh-go").disabled = on;
+      [ghTok, ghRepo, $("#gh-public")].forEach((el) => { el.disabled = on; });
+    }
+    function ghReset() {
+      ghTok.value = "";
+      ghConfirmed = "";
+      ghSt.textContent = ""; ghSt.className = "io-status";
+      $("#gh-steps").hidden = true;
+      $("#gh-done").hidden = true;
+      $("#gh-go").hidden = false;
+      $("#gh-go span").textContent = "Publish";
+      ghLock(false);
+    }
+
+    $("#gh-open").onclick = async () => {
+      if (!(await offerSaveFirst("Publish without saving"))) return;
+      ghReset();
+      const last = ghLast();
+      ghRepo.value = last?.repo || `${slug(setup.name) || "agency"}-ecc-cards`.slice(0, 100);
+      $("#gh-public").checked = false;
+      ghPreview();
+      ghDlg.showModal();
+      ghDlg.querySelector(".hosting-body").scrollTop = 0;
+      if (!reduceMotion) ghDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    ghRepo.addEventListener("input", () => {
+      ghRepo.value = ghRepo.value.replace(/\s+/g, "-").replace(/[^A-Za-z0-9._-]/g, "");
+      ghConfirmed = "";
+      $("#gh-go span").textContent = "Publish";
+      ghPreview();
+    });
+    const ghClose = () => { if (ghBusy) return; ghTok.value = ""; ghDlg.close(); };
+    $("#gh-close").onclick = ghClose;
+    $("#gh-cancel").onclick = ghClose;
+    ghDlg.addEventListener("cancel", (e) => { e.preventDefault(); ghClose(); });
+    ghDlg.addEventListener("click", (e) => { if (e.target === ghDlg) ghClose(); });
+    $("#gh-copy").onclick = async () => {
+      const url = $("#gh-site-link").href;
+      try { await navigator.clipboard.writeText(url); $("#gh-copy").textContent = "Copied"; }
+      catch { $("#gh-copy").textContent = "Select and copy the link"; }
+      setTimeout(() => { $("#gh-copy").textContent = "Copy link"; }, 2000);
+    };
+
+    $("#gh-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (ghBusy) return;
+      const token = ghTok.value.trim();
+      const repo = ghRepo.value.trim();
+      if (!token || !repo || !$("#gh-public").checked) return;
+      const GH = window.GHPublish;
+      ghLock(true);
+      statusIn(ghSt, "Checking…", "");
+      try {
+        // Publishing into a repository that already exists replaces its files: ask once, unless we published there before.
+        const chk = await GH.check({ token, repo });
+        const last = ghLast();
+        const ours = last && last.owner === chk.login && last.repo === repo;
+        if (chk.exists && !ours && ghConfirmed !== repo) {
+          ghConfirmed = repo;
+          statusIn(ghSt, `${chk.login}/${repo} already exists on GitHub. Publishing will replace index.html, manifest.webmanifest, and the icons in it. Click "Replace and publish" to go ahead, or choose another site name.`, "warn");
+          $("#gh-go span").textContent = "Replace and publish";
+          ghLock(false);
+          return;
+        }
+        statusIn(ghSt, "", "");
+        const site = await buildSite({ instructions: false });
+        if (!site) throw Object.assign(new Error("build"), { friendly: "Couldn't build the website. Try Download website (.zip) instead." });
+        const enc = new TextEncoder();
+        const files = await Promise.all(site.files.map(async (f) => ({
+          path: f.name,
+          bytes: typeof f.data === "string" ? enc.encode(f.data) : new Uint8Array(await f.data.arrayBuffer()),
+        })));
+        const res = await GH.publish({
+          token, repo, files,
+          description: `${site.cfg.name ? site.cfg.name + " " : ""}ECC Discussion Cards`,
+          onStep: (() => {
+            const set = ghSteps(true);
+            const body = ghDlg.querySelector(".hosting-body");
+            body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+            return set;
+          })(),
+        });
+        localStorage.setItem(GH_KEY, JSON.stringify({ owner: res.owner, repo: res.repo, url: res.url, at: new Date().toISOString() }));
+        ghTok.value = "";
+        $("#gh-site-link").href = res.url;
+        $("#gh-site-link").textContent = res.url;
+        $("#gh-done-note").textContent = res.built ? "It's live now." : "GitHub is still building it. If the link shows a 404 page, wait a minute and refresh.";
+        $("#gh-done").hidden = false;
+        $("#gh-go").hidden = true;
+        const body = ghDlg.querySelector(".hosting-body");
+        body.scrollTo({ top: body.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+        renderGhLast();
+        statusIn($("#save-status"), `Published to ${res.url}`, "ok");
+        ghBusy = false;
+      } catch (err) {
+        statusIn(ghSt, err.friendly || (window.GHPublish.explain(err)), "err");
+        ghLock(false);
+      }
+    });
+    renderGhLast();
 
     // Two-step confirm, then reset.
     let resetArmed = null;
