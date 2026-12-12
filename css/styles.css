@@ -708,8 +708,26 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .chip:hover span { border-color: var(--navy); }
 .chip input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; transform: scale(1.06); }
 .chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
-.chime { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; color: #444; cursor: pointer; }
-.chime input { width: 16px; height: 16px; accent-color: var(--navy); }
+.sound-pref { display: flex; align-items: center; gap: .6rem; margin-top: .75rem; padding-top: .7rem; border-top: 1px solid #e4e4ec; cursor: pointer; }
+.sound-pref input { width: 18px; height: 18px; flex: none; accent-color: var(--navy); }
+.sound-pref strong { display: block; font-size: .88rem; color: var(--navy); }
+.sound-pref small { display: block; font-size: .76rem; color: #666; }
+
+/* sound on/off next to the timer */
+.sound-btn {
+  width: 36px; height: 36px; flex: none;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.25); border-radius: 50%;
+  background: rgba(255,255,255,.08); color: #fff;
+  transition: background .2s, transform .25s var(--ease-spring);
+}
+.sound-btn:hover { background: rgba(255,255,255,.2); transform: scale(1.08); }
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .spk { fill: currentColor; }
+.sound-btn .off { display: none; }
+.sound-btn.muted { opacity: .65; }
+.sound-btn.muted .on { display: none; }
+.sound-btn.muted .off { display: inline; }
 
 /* time's up: the card glows and pulses */
 .card.time-up .face.front { animation: time-up 1.2s ease-in-out 3; box-shadow: 0 0 0 4px #ff5a5a, 0 30px 60px -25px rgba(0,0,0,.7); }
