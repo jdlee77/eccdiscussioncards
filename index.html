@@ -15,6 +15,13 @@
 <body>
   <!-- ============ HOME: pick topics ============ -->
   <main id="home" class="view is-active" aria-labelledby="home-title">
+    <div class="copy-link">
+      <button type="button" class="copy-link-btn" id="copy-link" title="Copy a link to these cards">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.6 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></svg>
+        <span id="copy-link-label">Copy link</span>
+      </button>
+      <p class="copy-link-msg" id="copy-link-msg" role="status" aria-live="polite" hidden></p>
+    </div>
     <section class="hero">
       <h1 id="home-title" class="sr-only">NCSWIC Discussion Cards for Emergency Communications Centers</h1>
       <div class="hero-deck" id="hero-deck" aria-hidden="true">

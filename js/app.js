@@ -1694,6 +1694,53 @@
     return null;
   }
 
+  // ---- copy link: the address this copy is being served from right now
+  function currentLink() {
+    const loc = window.location;
+    if (!/^https?:$/.test(loc.protocol)) return null;
+    // drop #hash and ?query; share the folder rather than ".../index.html"
+    return loc.origin + loc.pathname.replace(/\/index\.html?$/i, "/");
+  }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch { /* fall through */ }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  let copyTimer = 0;
+  function copyMsg(text) {
+    const m = $("#copy-link-msg");
+    m.textContent = text; m.hidden = !text;
+  }
+  $("#copy-link").addEventListener("click", async () => {
+    clearTimeout(copyTimer);
+    const label = $("#copy-link-label");
+    const url = currentLink();
+    if (!url) {
+      copyMsg(LOCKED
+        ? "This copy was opened from a file, so there's no web link to copy. Ask your administrator for the agency's link."
+        : "This copy was opened from a file, so there's no web link to copy. To get one, put the cards online: Setup > Save & share.");
+      copyTimer = setTimeout(() => copyMsg(""), 8000);
+      return;
+    }
+    if (await copyText(url)) {
+      label.textContent = "Link copied!";
+      $("#copy-link").classList.add("copied");
+      copyMsg("");
+      copyTimer = setTimeout(() => { label.textContent = "Copy link"; $("#copy-link").classList.remove("copied"); }, 2200);
+    } else {
+      copyMsg("Couldn't copy automatically. The link is: " + url);
+      copyTimer = setTimeout(() => copyMsg(""), 12000);
+    }
+  });
+
   applyBranding();
   syncTimedUI();
   resetTimer();
