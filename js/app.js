@@ -1731,10 +1731,16 @@
       return;
     }
     if (await copyText(url)) {
+      const sub = $("#copy-link-sub");
       label.textContent = "Link copied!";
+      sub.textContent = url;
       $("#copy-link").classList.add("copied");
       copyMsg("");
-      copyTimer = setTimeout(() => { label.textContent = "Copy link"; $("#copy-link").classList.remove("copied"); }, 2200);
+      copyTimer = setTimeout(() => {
+        label.textContent = "Copy link";
+        sub.textContent = "Share these cards with your team";
+        $("#copy-link").classList.remove("copied");
+      }, 2500);
     } else {
       copyMsg("Couldn't copy automatically. The link is: " + url);
       copyTimer = setTimeout(() => copyMsg(""), 12000);
