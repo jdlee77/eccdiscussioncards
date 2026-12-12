@@ -30,7 +30,11 @@ administrators.
     written as the full name, the short label (`GIS`, `SOPs`), or `My Cards`; unknown topics go to My Cards.
 - **Timed discussions:** switch on "Timed discussions" on the home screen and pick 1, 2, 3, 5, or 10 minutes.
   The timer then starts by itself when each card is flipped face up and resets on the next card. When time is up
-  the card glows red, with an optional chime. With timed mode off, tap the timer to start it yourself.
+  the card glows red. With timed mode off, tap the timer to start it yourself.
+- **Timer sounds** (on by default; switch them off on the home screen or with the speaker button next to the timer):
+  a two-note chime when time is low (15 seconds left, or 30 for timers of 3 minutes or more), soft ticks for the last
+  5 seconds, and a buzzer when time is up. The sounds are made in the browser, with no sound files. On iPhones and iPads
+  they play even in silent mode (Safari 16.4 and later).
   The setting is remembered in the browser.
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 

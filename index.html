@@ -58,9 +58,11 @@
               <label class="chip"><input type="radio" name="timed-len" value="300"><span>5 min</span></label>
               <label class="chip"><input type="radio" name="timed-len" value="600"><span>10 min</span></label>
             </div>
-            <label class="chime"><input type="checkbox" id="timed-chime"> Chime when time is up</label>
+
           </div>
         </div>
+        <label class="sound-pref"><input type="checkbox" id="timed-sound">
+          <span><strong>Timer sounds</strong><small>A chime when time is low, a buzzer when time is up</small></span></label>
       </fieldset>
       <div class="picker-actions">
         <button type="button" class="btn btn-primary" id="start-selected" disabled>
@@ -136,6 +138,9 @@
             <circle cx="18" cy="18" r="15.5" class="ring-fg" id="timer-ring"/>
           </svg>
           <span id="timer-text">2:00</span>
+        </button>
+        <button type="button" class="sound-btn" id="sound-btn" aria-pressed="true" aria-label="Timer sounds on" title="Timer sounds">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
         </button>
         <select id="timer-length" aria-label="Timer length">
           <option value="60">1 min</option>
@@ -473,6 +478,7 @@
   <script id="agency-config" type="application/json">{}</script>
   <script src="js/cards.js"></script>
   <script src="js/cardio.js"></script>
+  <script src="js/sounds.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/hosting.js"></script>

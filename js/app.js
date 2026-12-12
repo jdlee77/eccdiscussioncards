@@ -59,7 +59,7 @@
       popupTitle: String(v.popupTitle || "").trim().slice(0, 40),
       notes,
       cards,
-      timer: t ? { auto: !!t.auto, seconds: clampSeconds(t.seconds), chime: !!t.chime } : null,
+      timer: t ? { auto: !!t.auto, seconds: clampSeconds(t.seconds), sound: t.sound !== false } : null,
     };
   }
   const fileConfig = (() => {
@@ -224,7 +224,7 @@
 
   async function startGame(mode) {
     state.mode = mode;
-    if (prefs.auto && prefs.chime) chime(true); // browsers only allow sound after a tap
+    if (prefs.sound) window.Sounds.unlock(); // browsers only allow sound after a tap
     $("#timer-length").value = String(prefs.seconds);
     resetTimer();
     showView("play");
@@ -572,10 +572,11 @@
   // card is turned face up. Otherwise it starts when you tap it.
   const PREFS_KEY = "ecc-discussion-cards:prefs";
   const prefs = (() => {
-    const base = setup.timer || { auto: false, seconds: 120, chime: false };
+    const base = setup.timer || { auto: false, seconds: 120, sound: true };
     try {
       const v = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
-      if (v && typeof v === "object") return { auto: !!v.auto, seconds: clampSeconds(v.seconds), chime: !!v.chime };
+      // sounds are on unless someone turned them off (the old "chime" setting was off by default, so it's ignored)
+      if (v && typeof v === "object") return { auto: !!v.auto, seconds: clampSeconds(v.seconds), sound: v.sound !== false };
     } catch { /* ignore */ }
     return { ...base };
   })();
@@ -585,52 +586,45 @@
   const minutes = (sec) => `${sec / 60} min`;
 
   const timedOn = $("#timed-on");
-  const timedChime = $("#timed-chime");
+  const timedSound = $("#timed-sound");
   function syncTimedUI() {
     timedOn.checked = prefs.auto;
-    timedChime.checked = prefs.chime;
+    timedSound.checked = prefs.sound;
+    const sb = $("#sound-btn");
+    sb.setAttribute("aria-pressed", String(prefs.sound));
+    sb.setAttribute("aria-label", prefs.sound ? "Timer sounds on" : "Timer sounds off");
+    sb.classList.toggle("muted", !prefs.sound);
     $("#timed").classList.toggle("is-on", prefs.auto);
     document.querySelectorAll('input[name="timed-len"]').forEach((r) => {
       r.checked = +r.value === prefs.seconds;
       r.disabled = !prefs.auto;
     });
-    timedChime.disabled = !prefs.auto;
     $("#timed-desc").textContent = prefs.auto
       ? `${minutes(prefs.seconds)} per card, starts when the card is flipped`
       : "Off: start the timer yourself";
     $("#timer-length").value = String(prefs.seconds);
   }
   timedOn.onchange = () => { prefs.auto = timedOn.checked; savePrefs(); syncTimedUI(); };
-  timedChime.onchange = () => { prefs.chime = timedChime.checked; savePrefs(); if (prefs.chime) chime(true); };
+  function setSound(on) {
+    prefs.sound = on;
+    savePrefs();
+    syncTimedUI();
+    if (on) { window.Sounds.unlock(); window.Sounds.playNow("warn"); } // a preview, played during the tap
+  }
+  timedSound.onchange = () => setSound(timedSound.checked);
+  $("#sound-btn").onclick = () => setSound(!prefs.sound);
+  // Keep audio unlocked: iPhones and iPads only allow it to start during a tap or key press.
+  ["pointerdown", "touchend", "keydown"].forEach((ev) =>
+    document.addEventListener(ev, () => { if (prefs.sound) window.Sounds.unlock(); }, { capture: true, passive: true }));
   document.querySelectorAll('input[name="timed-len"]').forEach((r) => {
     r.onchange = () => { prefs.seconds = +r.value; savePrefs(); syncTimedUI(); };
   });
 
-  // a short three-note chime, made with Web Audio (no sound file needed)
-  let audio = null;
-  function chime(quiet) {
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === "suspended") audio.resume();
-      if (quiet) return; // just unlocks audio during a click
-      [0, 0.22, 0.44].forEach((at, k) => {
-        const o = audio.createOscillator();
-        const g = audio.createGain();
-        o.type = "sine";
-        o.frequency.value = [880, 1046.5, 1318.5][k];
-        const t0 = audio.currentTime + at;
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
-        o.connect(g).connect(audio.destination);
-        o.start(t0);
-        o.stop(t0 + 0.55);
-      });
-    } catch { /* audio unavailable */ }
-  }
-
   const CIRC = 97.4;
   const timer = { left: 0, total: 0, id: null };
+  // "time is low" point: 15 seconds for short timers, 30 for 3 minutes or more
+  const warnAt = () => (timer.total >= 180 ? 30 : 15);
+  const sound = (name) => { if (prefs.sound) window.Sounds.playNow(name); };
   const timerEl = $("#timer");
   const ring = $("#timer-ring");
 
@@ -638,7 +632,7 @@
     const s = Math.max(0, timer.left);
     $("#timer-text").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     ring.style.strokeDashoffset = timer.total ? CIRC * (1 - s / timer.total) : 0;
-    timerEl.classList.toggle("warn", !!timer.id && s <= 15 && s > 0);
+    timerEl.classList.toggle("warn", !!timer.id && s <= warnAt() && s > 0);
   }
   function resetTimer() {
     timer.total = timer.left = +$("#timer-length").value;
@@ -662,12 +656,16 @@
     timer.id = setInterval(() => {
       timer.left--;
       paintTimer();
+      if (timer.left === warnAt()) {
+        sound("warn");
+        if (!reduceMotion) timerEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 500, iterations: 2 });
+      } else if (timer.left > 0 && timer.left <= 5) sound("tick");
       if (timer.left <= 0) {
         stopTimer(false);
         timerEl.classList.add("done");
         state.card?.classList.add("time-up");
         $("#timer-btn").setAttribute("aria-label", "Time is up. Reset timer");
-        if (prefs.chime) chime();
+        sound("buzzer");
       }
     }, 1000);
   }
@@ -1328,7 +1326,7 @@
       $("#save-summary").innerHTML = `${bits.join(" · ")}${isDirty() ? '<span class="pill-warn">Unsaved changes</span>' : ""}`;
       $("#lock-my-count").textContent = customs.length;
       $("#lock-my-row").hidden = customs.length === 0;
-      $("#lock-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}${prefs.chime ? ", chime" : ""}` : "not timed";
+      $("#lock-timer-desc").textContent = `${prefs.auto ? `timed, ${minutes(prefs.seconds)}` : "not timed"}, sounds ${prefs.sound ? "on" : "off"}`;
     }
 
     // Builds a copy of this app with the settings baked in: { html, cfg, base }, or null.
