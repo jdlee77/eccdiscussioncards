@@ -8,7 +8,9 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
   const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-  const iconSrc = (t) => (t.custom ? "assets/icons/custom.svg" : `assets/icons/${t.id}.png`);
+  // In the single-file build, images are embedded in window.ASSETS.
+  const asset = (path) => (window.ASSETS && window.ASSETS[path]) || path;
+  const iconSrc = (t) => asset(t.custom ? "assets/icons/custom.svg" : `assets/icons/${t.id}.png`);
   const MAX_LEN = 280;
 
   // ---------------------------------------------------------------- user-written cards
@@ -44,7 +46,7 @@
       </div>
       <p class="prompt ${size}">${esc(text)}</p>
       ${custom ? '<span class="mine-badge">&#9998; Your card</span>' : ""}
-      <img class="front-logo" src="assets/ncswic-logo.png" alt="NCSWIC">`;
+      <img class="front-logo" src="${asset("assets/ncswic-logo.png")}" alt="NCSWIC">`;
   }
 
   const state = {

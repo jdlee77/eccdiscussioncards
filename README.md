@@ -33,7 +33,11 @@ administrators.
 
 ## Running it
 
-It is a static site with no build step. Open `index.html` through any web server:
+**Easiest:** open `ecc-discussion-cards.html`. It is a single self-contained file (styles, scripts,
+and images are all embedded), so you can double-click it, email it, or put it on a shared drive.
+It works offline; with an internet connection it also loads the Libre Franklin web font.
+
+**For development:** the source is plain HTML, CSS, and JS. Open `index.html` through any web server:
 
 ```sh
 python3 -m http.server 8000
@@ -42,9 +46,20 @@ python3 -m http.server 8000
 
 It can also be hosted on GitHub Pages straight from the repository root.
 
+After changing anything in `index.html`, `css/`, `js/`, or `assets/`, rebuild the single file:
+
+```sh
+node build.js
+```
+
+Cards people write are saved per browser **and per page address**. The single file opened from disk
+and a hosted copy keep separate card lists; use Export and Import to move cards between them.
+
 ## Project layout
 
 ```
+ecc-discussion-cards.html   single-file build (generated; do not edit by hand)
+build.js            makes the single-file build: node build.js
 index.html          page markup (topic picker and card table)
 css/styles.css      styles and animations
 js/cards.js         topics, colors, and prompt text

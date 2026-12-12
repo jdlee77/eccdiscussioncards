@@ -1,4 +1,5 @@
 :root {
+  --card-back: url("../assets/card-back.png");
   --navy: #000066;
   --red: #c90000;
   --panel: #eceeee;
@@ -285,7 +286,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round
 .pile .mini {
   position: absolute; inset: 0;
   border-radius: calc(var(--radius) * .62);
-  background: #fff url("../assets/card-back.png") center / cover;
+  background: #fff var(--card-back) center / cover;
   box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 10px 20px -12px rgba(0,0,0,.6);
 }
 .draw-pile { justify-self: end; }
@@ -326,7 +327,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round
   overflow: hidden;
   box-shadow: 0 30px 60px -25px rgba(0,0,0,.7), 0 4px 10px rgba(0,0,0,.25);
 }
-.face.back { background: #fff url("../assets/card-back.png") center / cover; }
+.face.back { background: #fff var(--card-back) center / cover; }
 .face.back::after {
   /* sweeping shine */
   content: "";
