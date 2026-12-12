@@ -204,7 +204,10 @@
       const m = document.createElement("div");
       m.className = "mini";
       const r = ((c.i * 37 + c.id.length * 13) % 14) - 7;
-      m.style.cssText = `--tint:${t.tint};--c:${t.color};transform:translate(${k}px,${-k * 2}px) rotate(${r}deg)`;
+      m.style.cssText = `--tint:${t.tint};--c:${t.color};--tc:${t.labelColor || "#fff"};` +
+        `transform:translate(${k}px,${-k * 2}px) rotate(${r}deg)`;
+      // only the top card is visible, so only it gets the full face
+      if (k === done.length - 1) m.innerHTML = frontHTML(t, c.text, c.custom);
       discardPile.appendChild(m);
     });
   }
@@ -284,7 +287,8 @@
 
     // update piles first so the animation source is right
     renderDrawPile(state.deck.length - i - 1);
-    renderDiscardPile();
+    // moving forward, the discard pile updates when the tossed card lands (see next())
+    if (dir !== "forward" || i === 0) renderDiscardPile();
     updateCounter();
     document.documentElement.style.setProperty("--accent", t.color === "#000000" ? "#888" : t.color);
 
@@ -348,7 +352,7 @@
       finish();
       return;
     }
-    const p = discard(el, dragX ?? -1);
+    const p = discard(el, dragX ?? -1).then(renderDiscardPile);
     await wait(140);
     state.busy = false;
     await Promise.all([p, deal(state.pos + 1, "forward")]);
