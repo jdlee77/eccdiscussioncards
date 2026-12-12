@@ -72,6 +72,17 @@ editable file first. Saving the editable file again keeps it as the same file, s
 Card IDs for the printed cards are `<topic>-<number>` (for example `gis-3`), based on the order in
 `js/cards.js`. Keep that order if you edit the built-in prompts, or pop-up text will move to other cards.
 
+## Hosting the staff website
+
+iPads and phones can't run the app from a downloaded file, so staff use it from a web link. There are two options,
+both explained step by step in [HOW-TO-HOST.html](HOW-TO-HOST.html). The same instructions open from
+**How to host the website** in Setup and are included in the website zip.
+
+- **The agency's own web server:** download the website zip and give it to IT. It's a static site (HTML, a manifest,
+  two icons) that runs on IIS, Apache, nginx, or any server that serves files, and it can stay on the internal network.
+- **Free GitHub Pages:** click **Publish to GitHub Pages** in Setup and paste a GitHub access token, or upload the
+  zip's files to a public repository by hand. GitHub Pages sites are public.
+
 ## Running it
 
 **Easiest:** open `ecc-discussion-cards.html`. It is a single self-contained file (styles, scripts,
@@ -100,7 +111,8 @@ and a hosted copy keep separate card lists; use Export and Import to move cards 
 
 ```
 ecc-discussion-cards.html   single-file build (generated; do not edit by hand)
-build.js            makes the single-file build: node build.js
+build.js            makes the single-file build and HOW-TO-HOST.html: node build.js
+HOW-TO-HOST.html    hosting instructions (generated from js/hosting.js)
 index.html          page markup (topic picker and card table)
 css/styles.css      styles and animations
 js/cards.js         topics, colors, and prompt text

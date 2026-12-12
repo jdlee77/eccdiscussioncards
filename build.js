@@ -60,3 +60,8 @@ const banner = `<!-- Built by build.js from index.html, css/, js/ and assets/. E
 html = html.replace("<!DOCTYPE html>\n", `<!DOCTYPE html>\n${banner}`);
 fs.writeFileSync(OUT, html);
 console.log(`Wrote ${path.relative(ROOT, OUT)} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB, ${Object.keys(assets).length} images embedded)`);
+
+// Hosting instructions as a standalone page, from the same source the app uses.
+const Hosting = require("./js/hosting.js");
+fs.writeFileSync(path.join(ROOT, "HOW-TO-HOST.html"), Hosting.page());
+console.log("Wrote HOW-TO-HOST.html");

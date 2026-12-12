@@ -1067,3 +1067,12 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
 .gh-link a { font-weight: 700; overflow-wrap: anywhere; }
 .btn[disabled] { opacity: .55; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .gh-steps li.active::before { animation: none; } }
+
+/* hosting instructions: comparison table and sub-headings */
+.hosting-body h4 { margin: 1.1rem 0 .3rem; font-size: 1rem; color: #222; }
+.hosting-body .choose { width: 100%; border-collapse: collapse; margin: .9rem 0; font-size: .9rem; border: 1px solid #e6e6ee; border-radius: 12px; overflow: hidden; }
+.hosting-body .choose th, .hosting-body .choose td { padding: .5rem .65rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e6e6ee; }
+.hosting-body .choose thead th { background: #f1f1f7; color: var(--brand); }
+.hosting-body .choose tbody th { color: #555; font-weight: 600; white-space: nowrap; }
+.hosting-body .choose code { font-size: .82em; }
+@media (max-width: 560px) { .hosting-body .choose { font-size: .8rem; } .hosting-body .choose th, .hosting-body .choose td { padding: .4rem; } }
