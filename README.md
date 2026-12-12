@@ -36,7 +36,7 @@ administrators.
   5 seconds, and a buzzer when time is up. The sounds are made in the browser, with no sound files. On iPhones and iPads
   they play even in silent mode (Safari 16.4 and later).
   The setting is remembered in the browser.
-- **Copy link:** the button at the top right of the home screen copies the address the cards are
+- **Copy link:** the button at the bottom of the home screen, under Setup, copies the address the cards are
   being viewed at right now, so it always matches wherever they are hosted (GitHub Pages, an agency
   server, or any other site). Anything after `?` or `#` is dropped, and `.../index.html` becomes the folder
   address. A copy opened from a file on the device has no web address, so the button explains how to put
