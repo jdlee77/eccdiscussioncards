@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ECC Discussion Cards</title>
+  <meta name="description" content="Interactive discussion cards for Emergency Communication Center staff, supervisors, and administrators, based on the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards.">
+  <meta name="theme-color" content="#000066">
+  <link rel="icon" href="assets/icons/sops.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- ============ HOME: pick topics ============ -->
+  <main id="home" class="view is-active" aria-labelledby="home-title">
+    <section class="hero">
+      <h1 id="home-title" class="sr-only">NCSWIC Discussion Cards for Emergency Communications Centers</h1>
+      <div class="hero-deck" id="hero-deck" aria-hidden="true">
+        <img src="assets/card-back.png" alt="">
+        <img src="assets/card-back.png" alt="">
+        <img src="assets/card-back.png" alt="">
+        <img src="assets/card-back.png" alt="">
+      </div>
+      <p class="hero-blurb">Short discussions for ECC staff, supervisors, and administrators: strengthen knowledge of SOPs, refresh training objectives, and stay ready to maintain interoperable communications.</p>
+    </section>
+
+    <section class="picker" aria-labelledby="picker-title">
+      <div class="brand-banner" id="brand-banner" hidden>
+        <img id="brand-banner-logo" alt="" hidden>
+        <span><small>Prepared for</small><strong id="brand-banner-name"></strong></span>
+      </div>
+      <h2 id="picker-title" class="pill">Discussion Prompts</h2>
+      <p class="picker-hint">Pick one topic, several, or let the deck decide.</p>
+      <ul id="topic-list" class="topic-list" role="group" aria-label="Topics"></ul>
+      <div class="picker-tools">
+        <button type="button" class="link-btn" id="select-all">Select all</button>
+        <button type="button" class="link-btn" id="select-none">Clear</button>
+      </div>
+      <button type="button" class="write-btn" id="write-card">
+        <span class="write-ico" aria-hidden="true"><img src="assets/icons/custom.svg" alt=""></span>
+        <span><strong>Write your own card</strong><small>Add prompts for your center <span id="my-count"></span></small></span>
+      </button>
+      <fieldset class="timed" id="timed">
+        <legend class="sr-only">Discussion timer</legend>
+        <label class="switch">
+          <input type="checkbox" id="timed-on" role="switch">
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span class="switch-text"><strong>Timed discussions</strong><small id="timed-desc">Off: start the timer yourself</small></span>
+        </label>
+        <div class="timed-options" id="timed-options">
+          <div class="timed-inner">
+            <div class="chips" role="radiogroup" aria-label="Time per card">
+              <label class="chip"><input type="radio" name="timed-len" value="60"><span>1 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="120"><span>2 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="180"><span>3 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="300"><span>5 min</span></label>
+              <label class="chip"><input type="radio" name="timed-len" value="600"><span>10 min</span></label>
+            </div>
+            <label class="chime"><input type="checkbox" id="timed-chime"> Chime when time is up</label>
+          </div>
+        </div>
+      </fieldset>
+      <div class="picker-actions">
+        <button type="button" class="btn btn-primary" id="start-selected" disabled>
+          <span>Deal cards</span><small id="selected-count">Pick a topic</small>
+        </button>
+        <button type="button" class="btn btn-random" id="start-random">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          <span>Random mode</span><small>All topics, surprise order</small>
+        </button>
+      </div>
+      <button type="button" class="setup-btn" id="setup-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span><strong>Setup</strong><small>Agency branding, pop-up text, and staff files</small></span>
+        <span class="dirty-dot" id="setup-dirty-dot" hidden title="Unsaved setup changes"></span>
+      </button>
+    </section>
+  </main>
+
+  <!-- ============ PLAY: the table ============ -->
+  <main id="play" class="view" aria-label="Discussion card table">
+    <header class="play-bar">
+      <button type="button" class="icon-btn" id="back-home" aria-label="Back to topics">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Topics</span>
+      </button>
+      <div class="play-title">
+        <img class="play-logo" id="play-logo" alt="" hidden>
+        <span id="mode-label">Selected topics</span>
+        <span id="counter" aria-live="polite">0 / 0</span>
+      </div>
+      <button type="button" class="icon-btn" id="reshuffle" aria-label="Reshuffle deck">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        <span>Shuffle</span>
+      </button>
+    </header>
+
+    <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+
+    <div id="roulette" class="roulette" aria-hidden="true">
+      <span class="roulette-label">Topic</span>
+      <span id="roulette-name" class="roulette-name"></span>
+    </div>
+
+    <section class="table" id="table">
+      <div class="pile draw-pile" id="draw-pile" aria-hidden="true"></div>
+      <div class="slot" id="slot"></div>
+      <div class="pile discard-pile" id="discard-pile" aria-hidden="true"></div>
+
+      <div class="finish" id="finish" hidden>
+        <div class="finish-inner">
+          <h2>Deck complete</h2>
+          <p id="finish-text">Nice work. Every card has been discussed.</p>
+          <div class="finish-actions">
+            <button type="button" class="btn btn-primary" id="finish-again"><span>Shuffle &amp; go again</span></button>
+            <button type="button" class="btn btn-ghost" id="finish-home"><span>Pick new topics</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="play-controls">
+      <button type="button" class="round-btn" id="prev" aria-label="Previous card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button type="button" class="btn btn-primary flip-btn" id="flip"><span>Flip card</span></button>
+      <button type="button" class="round-btn" id="next" aria-label="Next card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="timer" id="timer">
+        <button type="button" class="timer-btn" id="timer-btn" aria-label="Start a 2 minute discussion timer">
+          <svg viewBox="0 0 36 36" class="timer-ring" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" class="ring-bg"/>
+            <circle cx="18" cy="18" r="15.5" class="ring-fg" id="timer-ring"/>
+          </svg>
+          <span id="timer-text">2:00</span>
+        </button>
+        <select id="timer-length" aria-label="Timer length">
+          <option value="60">1 min</option>
+          <option value="120" selected>2 min</option>
+          <option value="180">3 min</option>
+          <option value="300">5 min</option>
+          <option value="600">10 min</option>
+        </select>
+      </div>
+    </footer>
+    <p class="kbd-hint">Tap or press <kbd>Space</kbd> to flip &middot; swipe or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move</p>
+  </main>
+
+  <!-- ============ WRITER: user-made cards ============ -->
+  <dialog id="writer" class="writer" aria-labelledby="writer-title">
+    <form id="writer-form" novalidate>
+      <header class="writer-head">
+        <h2 id="writer-title">Write your own card</h2>
+        <button type="button" class="close-btn" id="writer-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="writer-body">
+        <div class="writer-fields">
+          <fieldset>
+            <legend>Topic</legend>
+            <div class="w-topics" id="w-topics"></div>
+          </fieldset>
+
+          <label for="w-text" class="w-label">Discussion prompt</label>
+          <textarea id="w-text" rows="5" maxlength="280" required
+            placeholder="e.g. A caller reports a hazmat spill near the river. Which agencies do you notify first?"></textarea>
+          <div class="w-meta">
+            <span id="w-error" class="w-error" role="alert"></span>
+            <span id="w-chars">0 / 280</span>
+          </div>
+
+          <div class="w-actions">
+            <button type="button" class="btn btn-ghost" id="w-cancel-edit" hidden><span>Cancel edit</span></button>
+            <button type="submit" class="btn btn-primary" id="w-save"><span>Add to deck</span></button>
+          </div>
+        </div>
+
+        <div class="writer-preview" aria-hidden="true">
+          <span class="preview-label">Preview</span>
+          <div class="preview-card" id="w-preview"></div>
+        </div>
+      </div>
+
+      <section class="my-cards" aria-labelledby="my-cards-title">
+        <div class="my-head">
+          <h3 id="my-cards-title">Your cards <span id="w-count"></span></h3>
+          <div class="io-btns">
+            <button type="button" class="mini-btn io" id="import-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Import
+            </button>
+            <button type="button" class="mini-btn io" id="export-json" title="Exact copy for moving cards to another browser">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export JSON
+            </button>
+            <button type="button" class="mini-btn io" id="export-csv" title="Spreadsheet file you can open in Excel or Google Sheets">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export CSV
+            </button>
+          </div>
+        </div>
+        <input type="file" id="import-file" accept=".json,.csv,application/json,text/csv" hidden>
+        <p class="io-status" id="io-status" role="status" aria-live="polite"></p>
+        <p class="my-empty" id="my-empty">Cards you write show up here. They are saved in this browser only.
+          To use cards from someone else, <strong>import</strong> a JSON or CSV file. Writing lots of cards?
+          Fill in the <button type="button" class="link-btn inline" id="csv-template">CSV template</button> in a spreadsheet and import it.</p>
+        <ul class="my-list" id="my-list"></ul>
+      </section>
+      <div class="drop-zone" id="drop-zone" aria-hidden="true">
+        <div class="drop-inner">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+          <strong>Drop a card file to import</strong>
+          <span>JSON or CSV</span>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ SETUP: branding, pop-up text, staff files ============ -->
+  <main id="setup" class="view" aria-labelledby="setup-title">
+    <header class="setup-head">
+      <div>
+        <h1 id="setup-title">Setup</h1>
+        <p class="setup-sub">Add your agency's branding and pop-up text, then create files for your staff.</p>
+      </div>
+      <div class="setup-head-actions">
+        <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-primary" id="setup-done"><span>Done</span></button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Setup sections">
+      <button type="button" role="tab" id="tab-brand" aria-controls="panel-brand" aria-selected="true">1. Branding</button>
+      <button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false" tabindex="-1">2. Pop-up text <span class="tab-count" id="notes-count"></span></button>
+      <button type="button" role="tab" id="tab-save" aria-controls="panel-save" aria-selected="false" tabindex="-1">3. Save &amp; share</button>
+      <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+    </nav>
+
+    <!-- 1. Branding -->
+    <section class="panel" id="panel-brand" role="tabpanel" aria-labelledby="tab-brand">
+      <div class="brand-grid">
+        <div class="brand-form">
+          <label class="field">
+            <span class="field-label">Agency name</span>
+            <input type="text" id="brand-name" maxlength="80" placeholder="e.g. Lakeside County 911" autocomplete="organization">
+          </label>
+          <div class="field">
+            <span class="field-label">Logo</span>
+            <div class="logo-drop" id="logo-drop">
+              <img id="logo-preview" alt="Your logo" hidden>
+              <div class="logo-empty" id="logo-empty">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span>PNG, JPG, or SVG. Drop it here or choose a file.</span>
+              </div>
+            </div>
+            <div class="row-btns">
+              <button type="button" class="mini-btn" id="logo-choose">Choose logo…</button>
+              <button type="button" class="mini-btn danger" id="logo-remove" hidden>Remove logo</button>
+            </div>
+            <input type="file" id="logo-file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
+            <p class="io-status" id="logo-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <span class="field-label" id="color-label">Brand color</span>
+            <div class="swatches" role="radiogroup" aria-labelledby="color-label" id="swatches"></div>
+            <label class="custom-color">Custom <input type="color" id="brand-color" value="#000066"></label>
+          </div>
+        </div>
+        <div class="brand-preview" aria-label="Preview">
+          <span class="preview-label">Preview</span>
+          <div class="pv-banner" id="pv-banner"><img id="pv-logo" alt="" hidden><span><small>Prepared for</small><strong id="pv-name">Your agency</strong></span></div>
+          <div class="pv-pop" id="pv-pop">
+            <div class="pv-pop-head"><img id="pv-pop-logo" alt="" hidden><strong id="pv-pop-title">Agency notes</strong></div>
+            <p>Your agency's pop-up text appears here, on top of the game board.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Pop-up text -->
+    <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+      <div class="notes-tools">
+        <label class="field inline">
+          <span class="field-label">Pop-up title</span>
+          <input type="text" id="popup-title" maxlength="40" placeholder="Agency notes">
+        </label>
+        <div class="sheet-box">
+          <strong>Have a lot to add?</strong>
+          <span>Fill in the spreadsheet (one row per card, <code>popup_text</code> column), then upload it as .xlsx or .csv.</span>
+          <div class="row-btns">
+            <button type="button" class="mini-btn io" id="notes-download">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download spreadsheet
+            </button>
+            <button type="button" class="mini-btn io" id="notes-upload">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Upload spreadsheet
+            </button>
+          </div>
+          <input type="file" id="notes-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </div>
+      </div>
+      <p class="io-status" id="notes-status" role="status" aria-live="polite"></p>
+      <div class="notes-filter">
+        <label class="search"><span class="sr-only">Search cards</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input type="search" id="notes-search" placeholder="Search cards">
+        </label>
+        <select id="notes-topic" aria-label="Show topic"></select>
+        <label class="check-row inline"><input type="checkbox" id="notes-empty-only"> Only cards without text</label>
+      </div>
+      <ul class="note-list" id="note-list"></ul>
+      <p class="my-empty" id="note-list-empty" hidden>No cards match.</p>
+      <div class="drop-zone" id="notes-drop" aria-hidden="true">
+        <div class="drop-inner">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+          <strong>Drop your pop-up text spreadsheet</strong>
+          <span>.xlsx or .csv</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Save & share -->
+    <section class="panel" id="panel-save" role="tabpanel" aria-labelledby="tab-save" hidden>
+      <div class="save-summary" id="save-summary"></div>
+      <div class="save-cards">
+        <article class="save-card">
+          <span class="save-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+          <h2>Editable file</h2>
+          <p>Your master copy. It keeps Setup, so you can open it later to change the branding and pop-up text.
+            Keep it somewhere safe, like your own documents or a supervisors-only folder.</p>
+          <button type="button" class="btn btn-primary" id="save-editable"><span>Save editable file</span></button>
+        </article>
+        <article class="save-card">
+          <span class="save-ico locked" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <h2>Staff file (locked)</h2>
+          <p>The file to share with staff. It has your branding and pop-up text, but no Setup, so the pop-up
+            text can't be changed.</p>
+          <label class="check-row" id="lock-my-row"><input type="checkbox" id="lock-my-cards" checked>
+            Include the <span id="lock-my-count">0</span> card(s) written in this browser</label>
+          <label class="check-row"><input type="checkbox" id="lock-timer" checked>
+            Start staff with this timer setting (<span id="lock-timer-desc"></span>)</label>
+          <button type="button" class="btn btn-locked" id="export-locked"><span>Export staff file</span></button>
+        </article>
+      </div>
+      <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
+      <div class="danger-zone">
+        <button type="button" class="mini-btn danger" id="setup-reset">Clear setup in this browser</button>
+        <span>Removes the branding and pop-up text from this browser. Saved files aren't affected.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ POP-UP: agency notes for a card ============ -->
+  <dialog id="note-pop" class="note-pop" aria-labelledby="note-pop-title">
+    <div class="note-pop-head">
+      <img id="note-pop-logo" alt="" hidden>
+      <div>
+        <small id="note-pop-topic"></small>
+        <h2 id="note-pop-title">Agency notes</h2>
+      </div>
+      <button type="button" class="close-btn" id="note-pop-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="note-pop-body" id="note-pop-body"></div>
+    <p class="note-pop-foot" id="note-pop-foot"></p>
+  </dialog>
+
+  <!-- ============ PROMPT: save the editable file ============ -->
+  <dialog id="save-prompt" class="save-prompt" aria-labelledby="save-prompt-title">
+    <span class="save-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
+    <h2 id="save-prompt-title">Save your file for later editing?</h2>
+    <p id="save-prompt-text"></p>
+    <div class="save-prompt-actions">
+      <button type="button" class="btn btn-primary" id="sp-save"><span>Save editable file</span></button>
+      <button type="button" class="btn btn-ghost" id="sp-skip"><span>Not now</span></button>
+    </div>
+  </dialog>
+
+  <p class="credit"><span id="brand-credit" hidden></span>Prompts from the NCSWIC Planning, Training, and Exercise (PTE) Discussion Cards &middot; <a href="https://www.cisa.gov/safecom/training-and-exercises" target="_blank" rel="noopener">CISA.gov/NCSWIC</a></p>
+
+  <!-- Agency settings. Empty here; "Save customized app" writes the agency's settings into this block. -->
+  <script id="agency-config" type="application/json">{}</script>
+  <script src="js/cards.js"></script>
+  <script src="js/cardio.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
