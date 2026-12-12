@@ -49,9 +49,14 @@ pop-up on top of the game board, so nobody leaves the game. Choose **Setup** on 
    and prompt but no `card_id` adds a new agency card.
 3. **Save & share:**
    - **Save editable file:** your master copy. It keeps Setup, so you can open it later and keep editing.
-   - **Export staff file:** a locked copy for staff. It has your branding and pop-up text but no Setup,
-     so the pop-up text can't be changed. It can also include cards written in this browser as agency
-     cards, and a default timer setting.
+   - **Staff version (locked):** has your branding and pop-up text but no Setup, so the pop-up text can't be
+     changed. It can also include cards written in this browser as agency cards, and a default timer setting.
+     - **Download website (.zip):** the staff version as a website to host on the agency's own web server or
+       free GitHub Pages. Staff open a link, which is the only way it runs on iPads and phones (they can't run
+       an `.html` file from the Files app). The zip holds `index.html`, a web app manifest and home-screen
+       icons (so "Add to Home Screen" works), and `HOW-TO-HOST.html` with step-by-step instructions.
+       The same instructions open from **How to host the website** in Setup.
+     - **Single file (.html):** one file for computers, to open from a shared drive or email.
 
 Work in progress is kept in the browser until you save it into a file. When there are unsaved changes,
 a dot appears on the Setup button, and leaving Setup or exporting a staff file prompts you to save the
@@ -95,7 +100,9 @@ js/cards.js         topics, colors, and prompt text
 js/app.js           deck, animations, gestures, timer, card writer, Setup, pop-ups
 js/cardio.js        JSON/CSV import and export of user cards; pop-up text spreadsheet
 js/sheet.js         reads .xlsx and .csv spreadsheets (no libraries)
-tests/              run with: node tests/cardio.test.js && node tests/notes.test.js
+js/zip.js           writes the website .zip (no libraries)
+js/hosting.js       hosting instructions (Setup window and HOW-TO-HOST.html)
+tests/              run with: node tests/cardio.test.js && node tests/notes.test.js && node tests/zip.test.js
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 

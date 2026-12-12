@@ -1021,6 +1021,34 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
   .tabs { gap: 0; padding: 0 .5rem; }
   .tabs button { padding: .8rem .6rem; font-size: .88rem; }
 }
+
+/* staff version: website zip + single file */
+.save-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; }
+.save-actions .btn { margin-top: 0; }
+.save-card .link-btn { padding: .1rem 0; }
+
+/* hosting instructions window */
+.hosting {
+  width: min(760px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  padding: 0; border: 0; border-radius: 20px; overflow: hidden;
+  flex-direction: column; background: #fff; color: #1d1d29;
+  box-shadow: 0 30px 80px -20px rgba(0,0,40,.6);
+}
+.hosting[open] { display: flex; }
+.hosting::backdrop { background: rgba(0, 0, 30, .55); backdrop-filter: blur(2px); }
+.hosting-head { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem 1rem 1.5rem; background: var(--brand); color: #fff; }
+.hosting-head h2 { flex: 1; margin: 0; font-size: 1.25rem; }
+.hosting-head .close-btn { background: rgba(255,255,255,.15); color: #fff; }
+.hosting-head .close-btn:hover { background: rgba(255,255,255,.3); }
+.hosting-body { padding: .5rem 1.5rem 1rem; overflow: auto; line-height: 1.55; font-size: .98rem; }
+.hosting-body h3 { margin: 1.4rem 0 .4rem; font-size: 1.08rem; color: var(--brand); }
+.hosting-body ol, .hosting-body ul { padding-left: 1.3rem; }
+.hosting-body li { margin: .35rem 0; }
+.hosting-body code { background: #ececf3; padding: .05em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: anywhere; }
+.hosting-body .files { list-style: none; padding: 0; }
+.hosting-body .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .7rem .9rem; margin: 1rem 0; }
+.hosting-body .small { font-size: .88rem; color: #4a4a5a; }
+.hosting-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid #e6e6ee; }
 </style>
 </head>
 <body>
@@ -1344,14 +1372,19 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
         </article>
         <article class="save-card">
           <span class="save-ico locked" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-          <h2>Staff file (locked)</h2>
-          <p>The file to share with staff. It has your branding and pop-up text, but no Setup, so the pop-up
-            text can't be changed.</p>
+          <h2>Staff version (locked)</h2>
+          <p>What staff use. It has your branding and pop-up text, but no Setup, so the pop-up
+            text can't be changed. Host the website on your own server or free GitHub Pages and share the link:
+            that's the version that works on iPads and phones.</p>
           <label class="check-row" id="lock-my-row"><input type="checkbox" id="lock-my-cards" checked>
             Include the <span id="lock-my-count">0</span> card(s) written in this browser</label>
           <label class="check-row"><input type="checkbox" id="lock-timer" checked>
             Start staff with this timer setting (<span id="lock-timer-desc"></span>)</label>
-          <button type="button" class="btn btn-locked" id="export-locked"><span>Export staff file</span></button>
+          <div class="save-actions">
+            <button type="button" class="btn btn-locked" id="export-site"><span>Download website (.zip)</span></button>
+            <button type="button" class="btn btn-ghost" id="export-locked"><span>Single file (.html)</span></button>
+          </div>
+          <button type="button" class="link-btn" id="hosting-open">How to host the website</button>
         </article>
       </div>
       <p class="io-status" id="save-status" role="status" aria-live="polite"></p>
@@ -1376,6 +1409,21 @@ body.playing .credit a { color: rgba(255,255,255,.75); }
     </div>
     <div class="note-pop-body" id="note-pop-body"></div>
     <p class="note-pop-foot" id="note-pop-foot"></p>
+  </dialog>
+
+  <!-- ============ HOSTING INSTRUCTIONS ============ -->
+  <dialog id="hosting" class="hosting" aria-labelledby="hosting-title">
+    <div class="hosting-head">
+      <h2 id="hosting-title">How to host your website</h2>
+      <button type="button" class="close-btn" id="hosting-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hosting-body" id="hosting-body"></div>
+    <div class="hosting-foot">
+      <button type="button" class="btn btn-ghost" id="hosting-download"><span>Download these instructions</span></button>
+      <button type="button" class="btn btn-primary" id="hosting-site"><span>Download website (.zip)</span></button>
+    </div>
   </dialog>
 
   <!-- ============ PROMPT: save the editable file ============ -->
@@ -1993,6 +2041,238 @@ window.TOPICS.push({
 
   root.SheetReader = { readSheetFile };
 })(window);
+
+// ---- js/zip.js
+/* Minimal .zip writer (no libraries). Files are compressed with the browser's
+   CompressionStream("deflate-raw") when it exists, otherwise stored as-is.
+   Zip.make([{ name, data }]) -> Promise<Blob>; data is a string, Uint8Array, or Blob. */
+(function () {
+  "use strict";
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  async function toBytes(data) {
+    if (data instanceof Uint8Array) return data;
+    if (typeof data === "string") return new TextEncoder().encode(data);
+    if (data && typeof data.arrayBuffer === "function") return new Uint8Array(await data.arrayBuffer());
+    throw new TypeError("Zip: unsupported data");
+  }
+
+  async function deflate(bytes) {
+    if (typeof CompressionStream === "undefined") return null;
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  // MS-DOS date and time, as zip headers store them
+  function dosTime(d) {
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+    };
+  }
+
+  async function make(files, when = new Date()) {
+    const { time, date } = dosTime(when);
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const raw = await toBytes(f.data);
+      const packed = await deflate(raw);
+      const useDeflate = packed && packed.length < raw.length;
+      const body = useDeflate ? packed : raw;
+      const name = enc.encode(f.name);
+      const crc = crc32(raw);
+
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);              // version needed
+      local.setUint16(6, 0x0800, true);          // UTF-8 names
+      local.setUint16(8, useDeflate ? 8 : 0, true);
+      local.setUint16(10, time, true);
+      local.setUint16(12, date, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, body.length, true);
+      local.setUint32(22, raw.length, true);
+      local.setUint16(26, name.length, true);
+      local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), name, body);
+
+      const cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true);
+      cen.setUint16(4, 20, true);                // version made by
+      cen.setUint16(6, 20, true);
+      cen.setUint16(8, 0x0800, true);
+      cen.setUint16(10, useDeflate ? 8 : 0, true);
+      cen.setUint16(12, time, true);
+      cen.setUint16(14, date, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, body.length, true);
+      cen.setUint32(24, raw.length, true);
+      cen.setUint16(28, name.length, true);
+      cen.setUint32(38, 0o100644 << 16, true);   // regular file, rw-r--r--
+      cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), name);
+
+      offset += 30 + name.length + body.length;
+    }
+
+    const cenSize = central.reduce((n, p) => n + p.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, cenSize, true);
+    end.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+  }
+
+  const api = { make, crc32 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.Zip = api;
+})();
+
+// ---- js/hosting.js
+/* Hosting instructions for the website (.zip) export. One source for both places they appear:
+   the "How to host it" window in Setup, and HOW-TO-HOST.html inside the zip.
+   Plain HTML with no scripts, so it also reads fine in a file preview (like the iPad Files app). */
+(function () {
+  "use strict";
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const FILES = [
+    ["index.html", "the app itself (your branding and pop-up text are built in)"],
+    ["manifest.webmanifest", "lets phones and iPads add it to the home screen like an app"],
+    ["icon-180.png, icon-512.png", "home screen icons"],
+    ["HOW-TO-HOST.html", "these instructions (safe to upload too, or leave it out)"],
+  ];
+
+  // Instruction body. opts: { name: agency name, zip: zip file name }
+  function content(opts = {}) {
+    const zip = esc(opts.zip || "the .zip file");
+    return `
+<p class="lead">Your website is a handful of plain files. There is no database and no server code,
+so almost any web server can host it. Once it's online, staff open a link: on a computer, a phone, or an iPad.</p>
+
+<h3>What's in the zip</h3>
+<ul class="files">${FILES.map(([f, d]) => `<li><code>${f}</code> &ndash; ${d}</li>`).join("")}</ul>
+<p>First, unzip <strong>${zip}</strong>. On Windows, right-click it and choose <em>Extract All</em>.
+On a Mac or iPad, open it (tap it in the Files app) and it unzips into a folder.</p>
+
+<div class="warn">
+  <strong>Before you choose:</strong> anyone with the link can see the site, and free GitHub Pages sites are public
+  and can show up in search results. If your pop-up text has anything you wouldn't post publicly (internal phone
+  numbers, door codes, passwords, radio channel plans), host it on your agency's internal server (option A) instead.
+</div>
+
+<h3>Option A: your agency's own web server</h3>
+<p>Give the unzipped files to your IT team, or do this yourself if you manage the server:</p>
+<ol>
+  <li>Make a folder on the web server, for example <code>ecc-cards</code>.</li>
+  <li>Copy <strong>all</strong> the files from the zip into that folder (the files, not the zip itself).</li>
+  <li>Open the folder's address in a browser, for example <code>https://intranet.youragency.gov/ecc-cards/</code>.
+    The cards should appear. Share that link with staff.</li>
+</ol>
+<p class="small">Notes for IT: any static web server works (IIS, Apache, nginx, a NAS, an intranet portal that serves
+plain files). HTTPS is recommended. On IIS, add a MIME type for <code>.webmanifest</code>
+(<code>application/manifest+json</code>) or the home-screen icon won't load; the app works either way.
+SharePoint, Teams, and OneDrive usually <em>download</em> HTML files instead of showing them, so they generally won't work as hosts.</p>
+
+<h3>Option B: free GitHub Pages (about 10 minutes)</h3>
+<ol>
+  <li><strong>Create a free account</strong> at <code>github.com/signup</code>. Your username becomes part of the
+    address, so pick something like your agency's name: <code>lakeside911.github.io</code>.</li>
+  <li><strong>Create a repository</strong> (a folder for the site): click <strong>+</strong> (top right) &rarr;
+    <strong>New repository</strong>. Name it, for example <code>ecc-cards</code>. Choose <strong>Public</strong>
+    (free accounts need this for Pages). Click <strong>Create repository</strong>.</li>
+  <li><strong>Upload the files:</strong> on the new repository's page, click <strong>uploading an existing file</strong>
+    (or <strong>Add file &rarr; Upload files</strong>). Drag in all the files from the unzipped folder, or click
+    <em>choose your files</em> and select them all. Click <strong>Commit changes</strong>.</li>
+  <li><strong>Turn on the website:</strong> go to <strong>Settings &rarr; Pages</strong>. Under <em>Build and deployment</em>,
+    set Source to <strong>Deploy from a branch</strong>, Branch to <strong>main</strong> and <strong>/ (root)</strong>,
+    then click <strong>Save</strong>.</li>
+  <li><strong>Wait a minute or two</strong>, then refresh the Pages settings page. It shows your address, for example
+    <code>https://lakeside911.github.io/ecc-cards/</code>. Open it to check, then share it with staff.</li>
+</ol>
+
+<h3>Updating the site later</h3>
+<ol>
+  <li>Open your <strong>editable file</strong>, choose <strong>Setup</strong>, and make your changes.</li>
+  <li>On <strong>Save &amp; share</strong>, save the editable file again, then download a new website zip.</li>
+  <li>Upload the new files to the same place, replacing the old ones. On GitHub, use <strong>Add file &rarr; Upload files</strong>
+    again; files with the same names are replaced. Changes show up within a few minutes (staff may need to refresh).</li>
+</ol>
+
+<h3>For staff on iPads and phones</h3>
+<p>Open the link in Safari (or Chrome on Android), then tap <strong>Share &rarr; Add to Home Screen</strong>.
+It opens full screen like an app. Cards staff write themselves are saved on their own device.</p>`;
+  }
+
+  // A complete, standalone page (HOW-TO-HOST.html in the zip)
+  function page(opts = {}) {
+    const title = `${opts.name ? `${esc(opts.name)}: ` : ""}How to host your ECC Discussion Cards website`;
+    const brand = /^#[0-9a-f]{6}$/i.test(opts.color || "") ? opts.color : "#000066";
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+  body { margin: 0; background: #f3f3f7; color: #1d1d29; font: 17px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  header { border-left: 6px solid ${brand}; padding: .25rem 0 .25rem 1rem; margin-bottom: 1.5rem; }
+  h1 { margin: 0; font-size: 1.7rem; line-height: 1.2; color: ${brand}; }
+  header p { margin: .3rem 0 0; color: #555; }
+  h3 { margin: 2rem 0 .5rem; font-size: 1.2rem; color: ${brand}; }
+  ol, ul { padding-left: 1.4rem; } li { margin: .4rem 0; }
+  code { background: #e6e6ef; padding: .05em .35em; border-radius: 5px; font-size: .92em; word-break: break-word; }
+  .lead { font-size: 1.08rem; }
+  .warn { background: #fff4dc; border: 1px solid #f0c96a; border-radius: 12px; padding: .8rem 1rem; margin: 1.25rem 0; }
+  .small { font-size: .92rem; color: #4a4a5a; }
+  .files { list-style: none; padding: 0; } .files li { margin: .25rem 0; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>How to host your ECC Discussion Cards website</h1>
+  <p>${opts.name ? `Prepared for ${esc(opts.name)}` : "ECC Discussion Cards"}</p>
+</header>
+${content(opts)}
+</main>
+</body>
+</html>
+`;
+  }
+
+  const api = { content, page };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.Hosting = api;
+})();
 
 // ---- js/app.js
 (() => {
@@ -3328,9 +3608,9 @@ window.TOPICS.push({
       $("#lock-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}${prefs.chime ? ", chime" : ""}` : "not timed";
     }
 
-    // Writes a copy of this app with the settings baked in. Returns the file name, or null.
+    // Builds a copy of this app with the settings baked in: { html, cfg, base }, or null.
     let savedThisSession = false;
-    async function saveFile(locked) {
+    async function buildCopy(locked) {
       const st = $("#save-status");
       const src = await appSource();
       if (!src) { statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err"); selectTab("save"); return null; }
@@ -3360,9 +3640,16 @@ window.TOPICS.push({
       if (!block.test(src)) { statusIn(st, "This copy of the app can't be saved (its settings block is missing).", "err"); return null; }
       let html = src.replace(block, (m, a, b) => a + json + b);
       html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${cfg.name ? `${esc(cfg.name)} · ` : ""}ECC Discussion Cards</title>`);
-      const base = slug(cfg.name) || "agency";
-      const file = locked ? `${base}-ecc-discussion-cards.html` : `${base}-ecc-cards-EDITABLE.html`;
-      download(html, file, "text/html;charset=utf-8");
+      return { html, cfg, base: slug(cfg.name) || "agency" };
+    }
+
+    // Saves the editable file, or the locked single-file staff copy. Returns the file name, or null.
+    async function saveFile(locked) {
+      const st = $("#save-status");
+      const copy = await buildCopy(locked);
+      if (!copy) return null;
+      const file = locked ? `${copy.base}-ecc-discussion-cards.html` : `${copy.base}-ecc-cards-EDITABLE.html`;
+      download(copy.html, file, "text/html;charset=utf-8");
       if (!locked) {
         savedSetup = clone(setup);
         savedThisSession = true;
@@ -3377,18 +3664,109 @@ window.TOPICS.push({
       return file;
     }
 
+    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
+    async function saveSite() {
+      const st = $("#save-status");
+      statusIn(st, "Building the website…", "");
+      const copy = await buildCopy(true);
+      if (!copy) return null;
+      const { cfg, base } = copy;
+      const color = cfg.color || "#000066";
+      const title = cfg.name ? `${cfg.name} ECC Discussion Cards` : "ECC Discussion Cards";
+      const head = [
+        '<link rel="manifest" href="manifest.webmanifest">',
+        '<link rel="apple-touch-icon" href="icon-180.png">',
+        '<meta name="apple-mobile-web-app-capable" content="yes">',
+        '<meta name="mobile-web-app-capable" content="yes">',
+        `<meta name="apple-mobile-web-app-title" content="${esc(cfg.name ? cfg.name.slice(0, 24) : "ECC Cards")}">`,
+      ].map((l) => "  " + l).join("\n");
+      const html = copy.html
+        .replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${color}">`)
+        .replace("</head>", `${head}\n</head>`);
+      const manifest = {
+        name: title,
+        short_name: cfg.name ? cfg.name.slice(0, 24) : "ECC Cards",
+        description: "Discussion cards for Emergency Communication Center staff.",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: color,
+        icons: [
+          { src: "icon-180.png", sizes: "180x180", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        ],
+      };
+      let icons;
+      try { icons = await makeIcons(cfg); } catch { icons = null; }
+      const files = [
+        { name: "index.html", data: html },
+        { name: "manifest.webmanifest", data: JSON.stringify(manifest, null, 2) + "\n" },
+        ...(icons ? [{ name: "icon-180.png", data: icons[180] }, { name: "icon-512.png", data: icons[512] }] : []),
+        { name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) },
+      ];
+      const zip = await window.Zip.make(files);
+      const file = `${base}-ecc-cards-website.zip`;
+      download(zip, file, "application/zip");
+      statusIn(st, `Downloaded ${file}. Unzip it and put all the files on your web server or GitHub Pages. The zip includes HOW-TO-HOST.html with step-by-step instructions.`, "ok");
+      renderSaveTab();
+      return file;
+    }
+
+    // Home-screen icons: the agency logo (or the NCSWIC logo) on a white tile edged in the brand color.
+    async function makeIcons(cfg) {
+      const src = cfg.logo || asset("assets/ncswic-logo.png");
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const draw = (size) => {
+        const c = Object.assign(document.createElement("canvas"), { width: size, height: size });
+        const g = c.getContext("2d");
+        g.fillStyle = cfg.color || "#000066";
+        g.fillRect(0, 0, size, size);
+        const pad = size * 0.06, r = size * 0.16;
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.roundRect ? g.roundRect(pad, pad, size - pad * 2, size - pad * 2, r) : g.rect(pad, pad, size - pad * 2, size - pad * 2);
+        g.fill();
+        const box = size * 0.68;
+        const w = img.naturalWidth || img.width || box, h = img.naturalHeight || img.height || box;
+        const k = Math.min(box / w, box / h);
+        g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+        return new Promise((res) => c.toBlob(res, "image/png"));
+      };
+      return { 180: await draw(180), 512: await draw(512) };
+    }
+
+    // Before a locked export: offer to save the editable file first. Returns false to cancel.
+    async function offerSaveFirst(skipLabel) {
+      if (!isDirty() && savedThisSession) return true;
+      const choice = await promptSave(isDirty()
+        ? "The staff version is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
+        : "The staff version is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
+      skipLabel);
+      if (choice === "cancel") return false;
+      if (choice === "save" && !(await saveFile(false))) return false;
+      return true;
+    }
+
     $("#save-editable").onclick = () => saveFile(false);
-    $("#export-locked").onclick = async () => {
-      if (isDirty() || !savedThisSession) {
-        const choice = await promptSave(isDirty()
-          ? "The staff file is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
-          : "The staff file is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
-        "Export staff file only");
-        if (choice === "cancel") return;
-        if (choice === "save" && !(await saveFile(false))) return;
-      }
-      await saveFile(true);
+    $("#export-locked").onclick = async () => { if (await offerSaveFirst("Export staff file only")) await saveFile(true); };
+    $("#export-site").onclick = async () => { if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // Hosting instructions
+    const hostDlg = $("#hosting");
+    $("#hosting-open").onclick = () => {
+      $("#hosting-body").innerHTML = window.Hosting.content({ name: setup.name, zip: `${slug(setup.name) || "agency"}-ecc-cards-website.zip` });
+      hostDlg.showModal();
+      $("#hosting-body").scrollTop = 0;
+      if (!reduceMotion) hostDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     };
+    $("#hosting-close").onclick = () => hostDlg.close();
+    hostDlg.addEventListener("click", (e) => { if (e.target === hostDlg) hostDlg.close(); });
+    $("#hosting-download").onclick = () => {
+      const base = slug(setup.name) || "agency";
+      download(window.Hosting.page({ name: setup.name, color: setup.color, zip: `${base}-ecc-cards-website.zip` }), "HOW-TO-HOST.html", "text/html;charset=utf-8");
+    };
+    $("#hosting-site").onclick = async () => { hostDlg.close(); if (await offerSaveFirst("Download website only")) await saveSite(); };
 
     // Two-step confirm, then reset.
     let resetArmed = null;

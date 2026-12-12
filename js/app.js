@@ -1331,9 +1331,9 @@
       $("#lock-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}${prefs.chime ? ", chime" : ""}` : "not timed";
     }
 
-    // Writes a copy of this app with the settings baked in. Returns the file name, or null.
+    // Builds a copy of this app with the settings baked in: { html, cfg, base }, or null.
     let savedThisSession = false;
-    async function saveFile(locked) {
+    async function buildCopy(locked) {
       const st = $("#save-status");
       const src = await appSource();
       if (!src) { statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err"); selectTab("save"); return null; }
@@ -1363,9 +1363,16 @@
       if (!block.test(src)) { statusIn(st, "This copy of the app can't be saved (its settings block is missing).", "err"); return null; }
       let html = src.replace(block, (m, a, b) => a + json + b);
       html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${cfg.name ? `${esc(cfg.name)} · ` : ""}ECC Discussion Cards</title>`);
-      const base = slug(cfg.name) || "agency";
-      const file = locked ? `${base}-ecc-discussion-cards.html` : `${base}-ecc-cards-EDITABLE.html`;
-      download(html, file, "text/html;charset=utf-8");
+      return { html, cfg, base: slug(cfg.name) || "agency" };
+    }
+
+    // Saves the editable file, or the locked single-file staff copy. Returns the file name, or null.
+    async function saveFile(locked) {
+      const st = $("#save-status");
+      const copy = await buildCopy(locked);
+      if (!copy) return null;
+      const file = locked ? `${copy.base}-ecc-discussion-cards.html` : `${copy.base}-ecc-cards-EDITABLE.html`;
+      download(copy.html, file, "text/html;charset=utf-8");
       if (!locked) {
         savedSetup = clone(setup);
         savedThisSession = true;
@@ -1380,18 +1387,109 @@
       return file;
     }
 
+    // The staff version as a website folder (.zip) to put on a web server or GitHub Pages.
+    async function saveSite() {
+      const st = $("#save-status");
+      statusIn(st, "Building the website…", "");
+      const copy = await buildCopy(true);
+      if (!copy) return null;
+      const { cfg, base } = copy;
+      const color = cfg.color || "#000066";
+      const title = cfg.name ? `${cfg.name} ECC Discussion Cards` : "ECC Discussion Cards";
+      const head = [
+        '<link rel="manifest" href="manifest.webmanifest">',
+        '<link rel="apple-touch-icon" href="icon-180.png">',
+        '<meta name="apple-mobile-web-app-capable" content="yes">',
+        '<meta name="mobile-web-app-capable" content="yes">',
+        `<meta name="apple-mobile-web-app-title" content="${esc(cfg.name ? cfg.name.slice(0, 24) : "ECC Cards")}">`,
+      ].map((l) => "  " + l).join("\n");
+      const html = copy.html
+        .replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${color}">`)
+        .replace("</head>", `${head}\n</head>`);
+      const manifest = {
+        name: title,
+        short_name: cfg.name ? cfg.name.slice(0, 24) : "ECC Cards",
+        description: "Discussion cards for Emergency Communication Center staff.",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: color,
+        icons: [
+          { src: "icon-180.png", sizes: "180x180", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        ],
+      };
+      let icons;
+      try { icons = await makeIcons(cfg); } catch { icons = null; }
+      const files = [
+        { name: "index.html", data: html },
+        { name: "manifest.webmanifest", data: JSON.stringify(manifest, null, 2) + "\n" },
+        ...(icons ? [{ name: "icon-180.png", data: icons[180] }, { name: "icon-512.png", data: icons[512] }] : []),
+        { name: "HOW-TO-HOST.html", data: window.Hosting.page({ name: cfg.name, color: cfg.color, zip: `${base}-ecc-cards-website.zip` }) },
+      ];
+      const zip = await window.Zip.make(files);
+      const file = `${base}-ecc-cards-website.zip`;
+      download(zip, file, "application/zip");
+      statusIn(st, `Downloaded ${file}. Unzip it and put all the files on your web server or GitHub Pages. The zip includes HOW-TO-HOST.html with step-by-step instructions.`, "ok");
+      renderSaveTab();
+      return file;
+    }
+
+    // Home-screen icons: the agency logo (or the NCSWIC logo) on a white tile edged in the brand color.
+    async function makeIcons(cfg) {
+      const src = cfg.logo || asset("assets/ncswic-logo.png");
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const draw = (size) => {
+        const c = Object.assign(document.createElement("canvas"), { width: size, height: size });
+        const g = c.getContext("2d");
+        g.fillStyle = cfg.color || "#000066";
+        g.fillRect(0, 0, size, size);
+        const pad = size * 0.06, r = size * 0.16;
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.roundRect ? g.roundRect(pad, pad, size - pad * 2, size - pad * 2, r) : g.rect(pad, pad, size - pad * 2, size - pad * 2);
+        g.fill();
+        const box = size * 0.68;
+        const w = img.naturalWidth || img.width || box, h = img.naturalHeight || img.height || box;
+        const k = Math.min(box / w, box / h);
+        g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+        return new Promise((res) => c.toBlob(res, "image/png"));
+      };
+      return { 180: await draw(180), 512: await draw(512) };
+    }
+
+    // Before a locked export: offer to save the editable file first. Returns false to cancel.
+    async function offerSaveFirst(skipLabel) {
+      if (!isDirty() && savedThisSession) return true;
+      const choice = await promptSave(isDirty()
+        ? "The staff version is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
+        : "The staff version is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
+      skipLabel);
+      if (choice === "cancel") return false;
+      if (choice === "save" && !(await saveFile(false))) return false;
+      return true;
+    }
+
     $("#save-editable").onclick = () => saveFile(false);
-    $("#export-locked").onclick = async () => {
-      if (isDirty() || !savedThisSession) {
-        const choice = await promptSave(isDirty()
-          ? "The staff file is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
-          : "The staff file is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
-        "Export staff file only");
-        if (choice === "cancel") return;
-        if (choice === "save" && !(await saveFile(false))) return;
-      }
-      await saveFile(true);
+    $("#export-locked").onclick = async () => { if (await offerSaveFirst("Export staff file only")) await saveFile(true); };
+    $("#export-site").onclick = async () => { if (await offerSaveFirst("Download website only")) await saveSite(); };
+
+    // Hosting instructions
+    const hostDlg = $("#hosting");
+    $("#hosting-open").onclick = () => {
+      $("#hosting-body").innerHTML = window.Hosting.content({ name: setup.name, zip: `${slug(setup.name) || "agency"}-ecc-cards-website.zip` });
+      hostDlg.showModal();
+      $("#hosting-body").scrollTop = 0;
+      if (!reduceMotion) hostDlg.animate([{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     };
+    $("#hosting-close").onclick = () => hostDlg.close();
+    hostDlg.addEventListener("click", (e) => { if (e.target === hostDlg) hostDlg.close(); });
+    $("#hosting-download").onclick = () => {
+      const base = slug(setup.name) || "agency";
+      download(window.Hosting.page({ name: setup.name, color: setup.color, zip: `${base}-ecc-cards-website.zip` }), "HOW-TO-HOST.html", "text/html;charset=utf-8");
+    };
+    $("#hosting-site").onclick = async () => { hostDlg.close(); if (await offerSaveFirst("Download website only")) await saveSite(); };
 
     // Two-step confirm, then reset.
     let resetArmed = null;
