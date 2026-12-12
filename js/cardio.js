@@ -163,123 +163,75 @@
     return parts.join(" ");
   }
 
-  // ================================================================ agency links
-  // An agency fills in a spreadsheet with one row per card and up to
-  // MAX_LINKS links per card, saying where staff can find the answer.
-  const MAX_LINKS = 3;
+  // ================================================================ pop-up notes
+  // An agency can add free text to any card. Staff see it in a pop-up on the
+  // game board. The spreadsheet has one row per card with a popup_text column.
+  const MAX_NOTE = 2000;
 
-  // Accepts web addresses (with or without https://), email, phone, and
-  // shared-drive paths. Anything else (javascript:, data:, ...) is rejected.
-  function normalizeUrl(raw) {
-    let s = String(raw ?? "").trim();
-    if (!s) return "";
-    const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[a-z]:[\\/]/i.test(s);
-    if (hasScheme) { /* use as is */ }
-    else if (/^\\\\[^\\]/.test(s)) s = "file:" + s.replace(/\\/g, "/"); // \\server\share\file.pdf
-    else if (/^[a-z]:[\\/]/i.test(s)) s = "file:///" + s.replace(/\\/g, "/"); // C:\folder\file.pdf
-    else if (/^www\./i.test(s) || /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]|$)/i.test(s)) s = "https://" + s;
-    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) s = "mailto:" + s;
-    let u;
-    try { u = new URL(s); } catch { return null; }
-    if (!["http:", "https:", "mailto:", "tel:", "file:"].includes(u.protocol)) return null;
-    if ((u.protocol === "http:" || u.protocol === "https:") && !u.hostname.includes(".") && u.hostname !== "localhost") {
-      // intranet names like http://sharepoint/ are fine, but plain words are not
-      if (!/^https?:\/\//i.test(String(raw).trim())) return null;
-    }
-    return u.href;
+  // Keep line breaks (they matter in notes), but tidy the rest.
+  function cleanNote(s) {
+    return String(s ?? "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n").map((l) => l.replace(/[ \t ]+/g, " ").trimEnd()).join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
 
-  function linkTitle(url) {
-    try {
-      const u = new URL(url);
-      if (u.protocol === "mailto:") return decodeURIComponent(u.pathname);
-      if (u.protocol === "tel:") return u.pathname;
-      const file = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
-      if (u.protocol === "file:" || /\.(pdf|docx?|xlsx?|pptx?)$/i.test(file)) return file || u.href;
-      return u.hostname.replace(/^www\./, "");
-    } catch { return url; }
-  }
-
-  // Template: every card, with any links it already has.
-  // cards: [{ key, topic, text }]; links: { key: [{ text, url }] }
-  function linksCSV(cards, links, topics) {
+  // cards: [{ key, topic, text }]; notes: { key: text }
+  function notesCSV(cards, notes, topics) {
     const byId = Object.fromEntries(topics.map((t) => [t.id, t]));
-    const head = ["card_id", "topic", "prompt"];
-    for (let n = 1; n <= MAX_LINKS; n++) head.push(`link_${n}_text`, `link_${n}_url`);
-    const rows = [head];
-    for (const c of cards) {
-      const row = [c.key, byId[c.topic]?.name || c.topic, c.text];
-      const ls = links[c.key] || [];
-      for (let n = 0; n < MAX_LINKS; n++) row.push(ls[n]?.text || "", ls[n]?.url || "");
-      rows.push(row);
-    }
-    return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    const rows = [["card_id", "topic", "prompt", "popup_text"]];
+    for (const c of cards) rows.push([c.key, byId[c.topic]?.name || c.topic, c.text, notes[c.key] || ""]);
+    return "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
   }
 
-  // Works out which column is which from the header row.
-  function linkColumns(header) {
+  function noteColumns(header) {
     const norm = (h) => clean(h).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const cols = { id: -1, topic: -1, prompt: -1, links: [] };
-    const slot = (n) => (cols.links[n] = cols.links[n] || { text: -1, url: -1 });
+    const cols = { id: -1, topic: -1, prompt: -1, note: -1 };
     header.forEach((h, i) => {
       const n = norm(h);
-      let m;
       if (/^(card id|card|id|card number)$/.test(n)) cols.id = i;
       else if (/^(topic|category|deck)$/.test(n)) cols.topic = i;
-      else if (/^(prompt|text|question|card text|discussion prompt)$/.test(n)) cols.prompt = i;
-      else if ((m = n.match(/^(?:link|resource|reference)s? ?(\d)? ?(text|title|label|name|description)$/))) slot((+m[1] || 1) - 1).text = i;
-      else if ((m = n.match(/^(?:(?:link|resource|reference)s? ?(\d)? ?(?:url|href|address|link|location)?|url ?(\d)?)$/))) slot((+(m[1] || m[2]) || 1) - 1).url = i;
+      else if (/^(prompt|question|card text|discussion prompt)$/.test(n)) cols.prompt = i;
+      else if (/^(popup text|pop up text|popup|pop up|notes?|agency notes?|info|information|details|answer|guidance)$/.test(n)) cols.note = i;
     });
-    cols.links = cols.links.filter(Boolean).slice(0, MAX_LINKS);
     return cols;
   }
 
   /**
-   * Apply a links spreadsheet.
-   * rows: arrays of cells; a cell is a string or { text, href } (Excel hyperlinks).
-   * cards: every card that exists now, [{ key, topic, text, agency, links }].
-   * Returns { links, newCards, edits, report }:
-   *   links    - { key: [{ text, url }] } for every row that named a card (empty array = clear)
-   *   newCards - rows with a prompt but no known card: [{ topic, text, links }]
+   * Apply a pop-up text spreadsheet.
+   * rows: arrays of cells (strings, or { text } from an .xlsx).
+   * cards: every card that exists now, [{ key, topic, text, agency, note }].
+   * Returns { notes, newCards, edits, report }:
+   *   notes    - { key: text } for every row that named a card ("" = clear)
+   *   newCards - rows with a prompt but no matching card: [{ topic, text, note }]
    *   edits    - agency cards whose prompt text changed: { key: text }
    */
-  function importLinks(rows, cards, topics) {
-    const cellText = (c) => clean(typeof c === "object" && c ? c.text : c);
-    const cellHref = (c) => (typeof c === "object" && c ? c.href || "" : "");
+  function importNotes(rows, cards, topics) {
+    const cellRaw = (c) => String(typeof c === "object" && c ? c.text : c ?? "");
     if (!rows.length) throw new Error("That spreadsheet is empty.");
-    const cols = linkColumns(rows[0].map(cellText));
-    if (cols.prompt < 0 && cols.id < 0) throw new Error("Couldn't find a card_id or prompt column. Start from the downloaded template.");
-    if (!cols.links.some((l) => l.url >= 0)) throw new Error("Couldn't find any link columns (link_1_url, link_1_text, ...). Start from the downloaded template.");
+    const cols = noteColumns(rows[0].map(cellRaw));
+    if (cols.prompt < 0 && cols.id < 0) throw new Error("Couldn't find a card_id or prompt column. Start from the downloaded spreadsheet.");
+    if (cols.note < 0) throw new Error("Couldn't find a popup_text column. Start from the downloaded spreadsheet.");
 
     const resolve = topicResolver(topics);
     const byKey = new Map(cards.map((c) => [String(c.key).toLowerCase(), c]));
     const byText = new Map(cards.map((c) => [keyOf(c.topic, c.text), c]));
     const byTextAny = new Map(cards.map((c) => [clean(c.text).toLowerCase(), c]));
-    const links = {};
+    const notes = {};
     const newCards = [];
     const edits = {};
-    const report = { rows: 0, cardsLinked: 0, cleared: 0, linkCount: 0, newCards: 0, badUrls: [], skipped: 0 };
+    const report = { set: 0, cleared: 0, unchanged: 0, newCards: 0, tooLong: [], skipped: 0 };
 
     rows.slice(1).forEach((row, idx) => {
       const rowNo = idx + 2;
-      const get = (i) => (i >= 0 ? row[i] : "");
-      const id = cellText(get(cols.id));
-      const text = unFormula(cellText(get(cols.prompt)));
-      const topicCell = cellText(get(cols.topic));
-      const ls = [];
-      cols.links.forEach((col, n) => {
-        const urlCell = get(col.url);
-        const rawUrl = cellText(urlCell);
-        const title = unFormula(cellText(get(col.text)));
-        // a hyperlink typed into the cell wins when the cell shows words, not an address
-        let url = normalizeUrl(rawUrl);
-        if (!url && cellHref(urlCell)) url = normalizeUrl(cellHref(urlCell));
-        if (!url && !rawUrl && cellHref(get(col.text))) url = normalizeUrl(cellHref(get(col.text)));
-        if (url) ls.push({ text: (title || linkTitle(url)).slice(0, 80), url });
-        else if (rawUrl) report.badUrls.push(`row ${rowNo}, link ${n + 1}`);
-      });
-      if (!id && !text && !ls.length) return; // blank row
-      report.rows++;
+      const get = (i) => (i >= 0 ? cellRaw(row[i]) : "");
+      const id = clean(get(cols.id));
+      const text = unFormula(clean(get(cols.prompt)));
+      const topicCell = clean(get(cols.topic));
+      let note = cleanNote(unFormula(get(cols.note)));
+      if (!id && !text && !note) return; // blank row
+      if (note.length > MAX_NOTE) { report.tooLong.push(`row ${rowNo}`); note = note.slice(0, MAX_NOTE).trimEnd(); }
 
       let card = id ? byKey.get(id.toLowerCase()) : null;
       if (!card && text) {
@@ -287,38 +239,40 @@
         card = (tid && byText.get(keyOf(tid, text))) || byTextAny.get(text.toLowerCase());
       }
       if (card) {
-        if (card.agency && text && clean(text) !== clean(card.text) && text.length >= MIN_LEN && text.length <= MAX_LEN) edits[card.key] = text;
-        links[card.key] = (links[card.key] || []).concat(ls).slice(0, MAX_LINKS);
+        if (card.agency && text && text !== clean(card.text) && text.length >= MIN_LEN && text.length <= MAX_LEN) edits[card.key] = text;
+        notes[card.key] = notes[card.key] ? `${notes[card.key]}\n\n${note}`.trim() : note;
         return;
       }
       if (text.length >= MIN_LEN && text.length <= MAX_LEN) {
-        newCards.push({ topic: (topicCell && resolve(topicCell)) || "custom", text, links: ls.slice(0, MAX_LINKS) });
+        newCards.push({ topic: (topicCell && resolve(topicCell)) || "custom", text, note });
         return;
       }
       report.skipped++;
     });
 
-    for (const k of Object.keys(links)) {
-      if (links[k].length) { report.cardsLinked++; report.linkCount += links[k].length; }
-      else if (byKey.get(k.toLowerCase())?.links?.length) report.cleared++; // only count cards that had links
+    for (const [k, v] of Object.entries(notes)) {
+      const had = byKey.get(k.toLowerCase())?.note || "";
+      if (v === had) report.unchanged++;
+      else if (v) report.set++;
+      else report.cleared++;
     }
     report.newCards = newCards.length;
-    report.linkCount += newCards.reduce((n, c) => n + c.links.length, 0);
-    return { links, newCards, edits, report };
+    return { notes, newCards, edits, report };
   }
 
-  function summarizeLinks(r) {
+  function summarizeNotes(r) {
+    const s = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const parts = [];
-    parts.push(r.cardsLinked ? `Links set on ${r.cardsLinked} card${r.cardsLinked === 1 ? "" : "s"} (${r.linkCount} link${r.linkCount === 1 ? "" : "s"}).` : "No links found in that spreadsheet.");
-    if (r.newCards) parts.push(`Added ${r.newCards} new agency card${r.newCards === 1 ? "" : "s"}.`);
-    if (r.cleared) parts.push(`Removed links from ${r.cleared} card${r.cleared === 1 ? "" : "s"} whose link cells are now empty.`);
-    if (r.badUrls.length) parts.push(`Skipped ${r.badUrls.length} link${r.badUrls.length === 1 ? "" : "s"} that ${r.badUrls.length === 1 ? "isn't a web address or file path" : "aren't web addresses or file paths"}: ${r.badUrls.slice(0, 5).join("; ")}${r.badUrls.length > 5 ? "; …" : ""}.`);
-    if (r.skipped) parts.push(`${r.skipped} row${r.skipped === 1 ? "" : "s"} skipped: no matching card and no usable prompt.`);
+    parts.push(r.set ? `Pop-up text added or updated on ${s(r.set, "card", "cards")}.` : "No new pop-up text in that spreadsheet.");
+    if (r.cleared) parts.push(`Removed pop-up text from ${s(r.cleared, "card", "cards")} whose cell is now empty.`);
+    if (r.newCards) parts.push(`Added ${s(r.newCards, "new agency card", "new agency cards")}.`);
+    if (r.tooLong.length) parts.push(`Shortened text over ${MAX_NOTE} characters: ${r.tooLong.slice(0, 5).join(", ")}${r.tooLong.length > 5 ? ", …" : ""}.`);
+    if (r.skipped) parts.push(`${s(r.skipped, "row", "rows")} skipped: no matching card and no usable prompt.`);
     return parts.join(" ");
   }
 
   root.CardIO = {
     toJSON, toCSV, csvTemplate, importText, summarize, parseCSV, topicResolver, MAX_LEN,
-    MAX_LINKS, normalizeUrl, linkTitle, linksCSV, importLinks, summarizeLinks,
+    MAX_NOTE, cleanNote, notesCSV, importNotes, summarizeNotes,
   };
 })(typeof window !== "undefined" ? window : globalThis);

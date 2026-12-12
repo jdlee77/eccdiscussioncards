@@ -15,7 +15,7 @@ administrators.
 - **Animations:** the deck riffle-shuffles, cards deal from the draw pile, flip in 3D,
   and toss onto a discard pile. A confetti burst plays when you finish the deck.
 - **Controls:** tap or press Space to flip; swipe, use the arrow buttons, or press ←/→ to move between cards.
-  Press Esc to go back to topics.
+  Press `i` to open a card's pop-up text, and Esc to go back to topics.
 - **Write your own cards:** add prompts for your center to any of the 9 topics, or to a
   separate **My Cards** topic. A live preview shows the card as you type, and cards can be
   edited or deleted later. Your cards are mixed into the deck for their topic (and into random mode),
@@ -34,29 +34,31 @@ administrators.
   The setting is remembered in the browser.
 - Works on phones and desktops, and respects the "reduce motion" accessibility setting.
 
-## Agency customization
+## Agency setup: pop-up text and branding
 
-Agencies can point staff to their own answers: SOPs, policies, maps, contact lists.
-On the home screen, choose **Agency setup**:
+Agencies can add their own answers to each card (the SOP number, where the binder is, who to call) as
+**pop-up text**. Staff tap the **info button** on a flipped card (or press `i`) and the text opens in a
+pop-up on top of the game board, so nobody leaves the game. Choose **Setup** on the home screen:
 
-1. **Name your agency.** It appears on the home screen and in the page title.
-2. **Download the links spreadsheet** (`.csv`). Every card is a row with a `card_id`, `topic`, and `prompt`, plus
-   columns for up to 3 links: `link_1_text` (what staff see) and `link_1_url` (where it goes), and so on.
-3. **Fill it in and upload it** as Excel (`.xlsx`) or CSV. Links can be web or SharePoint addresses,
-   shared-drive paths (`\\server\SOPs\radio.pdf`), or email addresses. Excel cells made with Insert > Link or
-   `=HYPERLINK(...)` work too. Empty link cells remove a card's links. A row with a topic and prompt but no
-   `card_id` adds a new agency card.
-4. **Save customized app.** This downloads a copy of the single HTML file with the agency name, links,
-   agency cards, cards written in this browser (optional), and the timer setting (optional) built in.
-   Share that file with staff or host it on your intranet. Open it and use Agency setup again to make
-   further changes.
+1. **Branding:** agency name, logo (PNG, JPG, or SVG; large images are shrunk automatically), and a brand
+   color. The name and logo appear on the home screen, the game board, the cards, and the pop-ups.
+2. **Pop-up text:** set the pop-up title (for example "Lakeside guidance"), then type free text for any card.
+   Lines starting with `- ` or `* ` become bullets. Use **Preview pop-up** to see it. For lots of cards,
+   **Download spreadsheet** (one row per card: `card_id`, `topic`, `prompt`, `popup_text`), fill it in, and
+   **Upload spreadsheet** as `.xlsx` or `.csv`. Empty `popup_text` cells clear a card's text. A row with a topic
+   and prompt but no `card_id` adds a new agency card.
+3. **Save & share:**
+   - **Save editable file:** your master copy. It keeps Setup, so you can open it later and keep editing.
+   - **Export staff file:** a locked copy for staff. It has your branding and pop-up text but no Setup,
+     so the pop-up text can't be changed. It can also include cards written in this browser as agency
+     cards, and a default timer setting.
 
-Changes made in Agency setup show up right away so you can try them, but they are only kept in the
-browser tab until you save the customized app. Links appear on the card front under "Where to find it"
-and open in a new tab.
+Work in progress is kept in the browser until you save it into a file. When there are unsaved changes,
+a dot appears on the Setup button, and leaving Setup or exporting a staff file prompts you to save the
+editable file first. Saving the editable file again keeps it as the same file, so the browser draft follows it.
 
 Card IDs for the printed cards are `<topic>-<number>` (for example `gis-3`), based on the order in
-`js/cards.js`. Keep that order if you edit the built-in prompts, or links will move to other cards.
+`js/cards.js`. Keep that order if you edit the built-in prompts, or pop-up text will move to other cards.
 
 ## Running it
 
@@ -90,10 +92,10 @@ build.js            makes the single-file build: node build.js
 index.html          page markup (topic picker and card table)
 css/styles.css      styles and animations
 js/cards.js         topics, colors, and prompt text
-js/app.js           deck, animations, gestures, timer, card writer
-js/cardio.js        JSON/CSV import and export of user cards; agency links spreadsheet
+js/app.js           deck, animations, gestures, timer, card writer, Setup, pop-ups
+js/cardio.js        JSON/CSV import and export of user cards; pop-up text spreadsheet
 js/sheet.js         reads .xlsx and .csv spreadsheets (no libraries)
-tests/              run with: node tests/cardio.test.js && node tests/links.test.js
+tests/              run with: node tests/cardio.test.js && node tests/notes.test.js
 assets/             card back, NCSWIC logo, topic icons (from the original PDF)
 ```
 

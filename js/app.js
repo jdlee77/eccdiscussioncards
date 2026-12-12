@@ -26,25 +26,26 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(customs)); return true; }
     catch { return false; }
   }
-  // ---------------------------------------------------------------- agency customization
-  // A saved, customized copy of the app carries the agency's settings in the
-  // #agency-config block. Unsaved edits made in Agency setup live in
-  // sessionStorage (this tab only) until "Save customized app".
+  // ---------------------------------------------------------------- setup: branding + pop-up text
+  // Settings live in the #agency-config block of the file itself.
+  //  - Editable file: has Setup. Changes are kept in this browser (per file)
+  //    until they are saved into a new editable file.
+  //  - Locked staff file ("locked": true): no Setup, so pop-up text can't change.
   const IO = window.CardIO;
   const TIMER_CHOICES = [60, 120, 180, 300, 600];
   const clampSeconds = (n) => (TIMER_CHOICES.includes(+n) ? +n : 120);
-  const DRAFT_KEY = "ecc-discussion-cards:agency-draft";
+  const LOGO_RE = /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+  const MAX_LOGO = 600 * 1024;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  function sanitizeAgency(v) {
+  function sanitizeSetup(v) {
     v = v && typeof v === "object" ? v : {};
-    const links = {};
-    if (v.links && typeof v.links === "object") {
-      for (const [k, ls] of Object.entries(v.links)) {
-        if (!Array.isArray(ls) || !/^[a-z0-9-]{1,60}$/i.test(k)) continue;
-        const ok = ls.map((l) => ({ url: IO.normalizeUrl(l && l.url), text: String((l && l.text) || "").slice(0, 80) }))
-          .filter((l) => l.url).slice(0, IO.MAX_LINKS)
-          .map((l) => ({ text: l.text || IO.linkTitle(l.url), url: l.url }));
-        if (ok.length) links[k] = ok;
+    const notes = {};
+    if (v.notes && typeof v.notes === "object") {
+      for (const [k, t] of Object.entries(v.notes)) {
+        if (!/^[a-z0-9-]{1,60}$/i.test(k) || typeof t !== "string") continue;
+        const n = IO.cleanNote(t).slice(0, IO.MAX_NOTE);
+        if (n) notes[k] = n;
       }
     }
     const cards = Array.isArray(v.cards) ? v.cards
@@ -52,62 +53,80 @@
       .map((c) => ({ id: c.id, topic: c.topic, text: c.text.slice(0, MAX_LEN) })) : [];
     const t = v.timer && typeof v.timer === "object" ? v.timer : null;
     return {
-      name: String(v.name || "").slice(0, 80),
-      links,
+      name: String(v.name || "").trim().slice(0, 80),
+      logo: typeof v.logo === "string" && v.logo.length <= MAX_LOGO && LOGO_RE.test(v.logo) ? v.logo : "",
+      color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color.toLowerCase() : "",
+      popupTitle: String(v.popupTitle || "").trim().slice(0, 40),
+      notes,
       cards,
       timer: t ? { auto: !!t.auto, seconds: clampSeconds(t.seconds), chime: !!t.chime } : null,
     };
   }
-  const fileAgency = (() => {
-    try { return sanitizeAgency(JSON.parse(document.getElementById("agency-config")?.textContent || "{}")); }
-    catch { return sanitizeAgency({}); }
+  const fileConfig = (() => {
+    let raw = {};
+    try { raw = JSON.parse(document.getElementById("agency-config")?.textContent || "{}") || {}; } catch { /* ignore */ }
+    return {
+      locked: raw.locked === true,
+      fileId: /^[a-z0-9-]{4,40}$/i.test(raw.fileId || "") ? raw.fileId : "base",
+      savedAt: String(raw.savedAt || ""),
+      setup: sanitizeSetup(raw),
+    };
   })();
-  let agency = (() => {
-    try {
-      const d = sessionStorage.getItem(DRAFT_KEY);
-      if (d) return sanitizeAgency(JSON.parse(d));
-    } catch { /* ignore */ }
-    return JSON.parse(JSON.stringify(fileAgency));
+  const LOCKED = fileConfig.locked;
+  const DRAFT_KEY = `ecc-discussion-cards:setup:${fileConfig.fileId}`;
+  const sameSetup = (a, b) => JSON.stringify(sanitizeSetup(a)) === JSON.stringify(sanitizeSetup(b));
+  let savedSetup = fileConfig.setup; // what the last saved file holds
+  let setup = (() => {
+    if (!LOCKED) {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+        if (d && d.base === fileConfig.savedAt && d.setup) {
+          savedSetup = sanitizeSetup(d.saved || fileConfig.setup);
+          return sanitizeSetup(d.setup);
+        }
+      } catch { /* ignore */ }
+    }
+    return clone(fileConfig.setup);
   })();
-  function saveAgencyDraft() {
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(agency)); } catch { /* ignore */ }
+  function storeDraft() {
+    if (LOCKED) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: fileConfig.savedAt, setup, saved: savedSetup })); } catch { /* ignore */ }
   }
-  const agencyChanged = () => JSON.stringify(agency) !== JSON.stringify(fileAgency);
+  const isDirty = () => !LOCKED && !sameSetup(setup, savedSetup);
+  const popupTitle = () => setup.popupTitle || "Agency notes";
 
   // All cards for a topic: the printed prompts, the agency's cards, then the user's own.
-  // Every card has a stable key, used to attach links:
+  // Every card has a stable key, used for its pop-up text:
   //   printed: "<topic>-<n>"   agency: "agency-<n>"   user's: "my-<uid>"
   function cardsFor(id) {
     const builtIn = byId[id].prompts.map((text, i) => ({ id, i, text, key: `${id}-${i + 1}` }));
-    const ag = agency.cards.filter((c) => c.topic === id)
+    const ag = setup.cards.filter((c) => c.topic === id)
       .map((c, k) => ({ id, i: 50 + k, text: c.text, key: c.id, agency: true }));
     const agTexts = new Set(ag.map((c) => c.text.toLowerCase()));
     const mine = customs.filter((c) => c.topic === id && !agTexts.has(c.text.toLowerCase()))
       .map((c, k) => ({ id, i: 100 + k, text: c.text, custom: true, uid: c.uid, key: `my-${c.uid}` }));
-    return builtIn.concat(ag, mine).map((c) => ({ ...c, links: agency.links[c.key] || [] }));
+    return builtIn.concat(ag, mine).map((c) => ({ ...c, note: (setup.notes[c.key] || "").trim() }));
   }
   const allCards = () => TOPICS.flatMap((t) => cardsFor(t.id));
   const hasCards = (id) => cardsFor(id).length > 0;
 
-  // Front face markup, shared by the table and the writer preview.
-  const LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
-  function frontHTML(t, text, custom, links = []) {
-    const len = text.length + links.length * 45; // links take room too
+  // Front face markup, shared by the table, the discard pile, and the writer preview.
+  const INFO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>';
+  function frontHTML(t, text, custom, note = "") {
+    const len = text.length + (note ? 40 : 0);
     const size = len > 190 ? "xlong" : len > 130 ? "long" : "";
-    const linkHTML = links.length ? `
-      <div class="links">
-        <span class="links-head">Where to find it</span>
-        ${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">${LINK_SVG}<span>${esc(l.text)}</span></a>`).join("")}
-      </div>` : "";
     return `
       <div class="front-head">
         <div class="tag"><small>CISA.GOV/NCSWIC</small><strong>${esc(t.label)}</strong></div>
         <img class="front-ico" src="${iconSrc(t)}" alt="">
       </div>
       <p class="prompt ${size}">${esc(text)}</p>
-      ${linkHTML}
+      ${note ? `<button type="button" class="note-btn" data-note>${INFO_SVG}<span>${esc(popupTitle())}</span></button>` : ""}
       ${custom ? '<span class="mine-badge">&#9998; Your card</span>' : ""}
-      <img class="front-logo" src="${asset("assets/ncswic-logo.png")}" alt="NCSWIC">`;
+      <div class="front-foot${setup.logo ? " has-brand" : ""}">
+        ${setup.logo ? `<img class="front-brand" src="${setup.logo}" alt="${esc(setup.name)}">` : ""}
+        <img class="front-logo" src="${asset("assets/ncswic-logo.png")}" alt="NCSWIC">
+      </div>`;
   }
 
   const state = {
@@ -275,7 +294,7 @@
       m.style.cssText = `--tint:${t.tint};--c:${t.color};--tc:${t.labelColor || "#fff"};` +
         `transform:translate(${k}px,${-k * 2}px) rotate(${r}deg)`;
       // only the top card is visible, so only it gets the full face
-      if (k === done.length - 1) m.innerHTML = frontHTML(t, c.text, c.custom, c.links);
+      if (k === done.length - 1) m.innerHTML = frontHTML(t, c.text, c.custom, c.note);
       discardPile.appendChild(m);
     });
   }
@@ -319,7 +338,7 @@
     el.innerHTML = `
       <div class="card-inner">
         <div class="face back"></div>
-        <div class="face front">${frontHTML(t, c.text, c.custom, c.links)}</div>
+        <div class="face front">${frontHTML(t, c.text, c.custom, c.note)}</div>
       </div>`;
     setCardLabel(el, false, t, c);
     attachGestures(el);
@@ -509,9 +528,11 @@
 
   document.addEventListener("keydown", (e) => {
     if (!$("#play").classList.contains("is-active")) return;
+    if (document.querySelector("dialog[open]")) return; // the dialog handles its own keys
     if (e.target.matches("select")) return;
     const onButton = e.target.matches("button, a, input, textarea");
-    if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+    if (e.key === "i" || e.key === "I") { if (!e.target.matches("input, textarea")) openNoteForCurrent(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
     else if ((e.key === " " || e.key === "Enter") && !onButton) { e.preventDefault(); flip(); }
     else if (e.key === "Escape") goHome();
@@ -520,7 +541,7 @@
   function attachGestures(el) {
     let x0 = null, y0 = 0, dx = 0, id = null;
     el.addEventListener("pointerdown", (e) => {
-      if (state.busy || e.button > 0 || e.target.closest("a")) return;
+      if (state.busy || e.button > 0 || e.target.closest("a, button")) return;
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
       el.setPointerCapture(id);
     });
@@ -551,7 +572,7 @@
   // card is turned face up. Otherwise it starts when you tap it.
   const PREFS_KEY = "ecc-discussion-cards:prefs";
   const prefs = (() => {
-    const base = agency.timer || { auto: false, seconds: 120, chime: false };
+    const base = setup.timer || { auto: false, seconds: 120, chime: false };
     try {
       const v = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
       if (v && typeof v === "object") return { auto: !!v.auto, seconds: clampSeconds(v.seconds), chime: !!v.chime };
@@ -944,108 +965,491 @@
     syncPicker();
   });
 
-  // ---------------------------------------------------------------- agency setup
-  const agencyDlg = $("#agency");
+  // ---------------------------------------------------------------- branding
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-
-  function applyAgencyName() {
-    const name = agency.name.trim();
-    document.title = name ? `${name} · ECC Discussion Cards` : "ECC Discussion Cards";
-    $("#agency-banner").hidden = !name;
-    $("#agency-banner-name").textContent = name;
-    $("#agency-credit").hidden = !name;
-    $("#agency-credit").textContent = name ? `Links and added cards from ${name} · ` : "";
-  }
-
   function statusIn(el, msg, kind) {
     el.textContent = msg;
     el.className = `io-status ${kind || ""}`;
     if (msg && !reduceMotion) el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
   }
+  const showImg = (img, src) => { img.hidden = !src; if (src) img.src = src; else img.removeAttribute("src"); };
 
-  function renderAgencySummary() {
-    const cards = allCards();
-    const linked = cards.filter((c) => c.links.length).length;
-    const linkCount = cards.reduce((n, c) => n + c.links.length, 0);
-    const ag = agency.cards.length;
-    const parts = [
-      linked ? `${linked} of ${cards.length} cards have links (${linkCount} in all).` : `No links yet. ${cards.length} cards are ready for links.`,
-      ag ? `${ag} agency card${ag === 1 ? "" : "s"} added.` : "",
-      agencyChanged() ? "You have changes that aren't in a saved file yet." : (fileAgency.name || Object.keys(fileAgency.links).length ? "Matches this file." : ""),
-    ];
-    $("#agency-summary-text").textContent = parts.filter(Boolean).join(" ");
-    $("#agency-clear-links").disabled = !Object.keys(agency.links).length;
-    $("#agency-clear-cards").disabled = !agency.cards.length;
-    $("#agency-discard").disabled = !agencyChanged();
-    const mine = customs.length;
-    $("#save-my-count").textContent = mine;
-    $("#save-my-row").hidden = mine === 0;
-    $("#save-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}` + (prefs.chime ? ", chime" : "") : "not timed";
+  function applyBranding() {
+    const name = setup.name;
+    document.documentElement.style.setProperty("--brand", setup.color || "#000066");
+    document.title = name ? `${name} · ECC Discussion Cards` : "ECC Discussion Cards";
+    $("#brand-banner").hidden = !name && !setup.logo;
+    $("#brand-banner-name").textContent = name || "Your agency";
+    showImg($("#brand-banner-logo"), setup.logo);
+    showImg($("#play-logo"), setup.logo);
+    $("#brand-credit").hidden = !name;
+    $("#brand-credit").textContent = name ? `Pop-up text from ${name} · ` : "";
+    const dot = $("#setup-dirty-dot");
+    if (dot) dot.hidden = !isDirty();
   }
 
-  function agencyUpdated() {
-    saveAgencyDraft();
-    applyAgencyName();
-    renderAgencySummary();
-    syncPicker();
+  // ---------------------------------------------------------------- pop-up notes (game board)
+  const notePop = $("#note-pop");
+  let noteOrigin = null;
+
+  // Plain text in, safe HTML out: blank lines make paragraphs, "- " lines make bullets.
+  function noteHTML(text) {
+    return text.split(/\n\s*\n/).map((block) => {
+      const lines = block.split("\n");
+      const isList = (l) => /^\s*([-*•])\s+/.test(l);
+      const out = [];
+      let list = [];
+      const flush = () => { if (list.length) { out.push(`<ul>${list.map((l) => `<li>${esc(l.replace(/^\s*[-*•]\s+/, ""))}</li>`).join("")}</ul>`); list = []; } };
+      let para = [];
+      const flushPara = () => { if (para.length) { out.push(`<p>${para.map(esc).join("<br>")}</p>`); para = []; } };
+      for (const l of lines) {
+        if (isList(l)) { flushPara(); list.push(l); } else { flush(); para.push(l); }
+      }
+      flushPara(); flush();
+      return out.join("");
+    }).join("");
   }
 
-  $("#agency-open").onclick = () => {
-    $("#agency-name").value = agency.name;
-    statusIn($("#links-status"), "");
-    statusIn($("#save-status"), "");
-    renderAgencySummary();
-    agencyDlg.showModal();
-    if (!reduceMotion) agencyDlg.animate([{ opacity: 0, transform: "translateY(24px) scale(.97)" }, { opacity: 1, transform: "none" }],
-      { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
-  };
-  $("#agency-close").onclick = () => agencyDlg.close();
-  agencyDlg.addEventListener("click", (e) => { if (e.target === agencyDlg) agencyDlg.close(); });
-  $("#agency-name").addEventListener("input", (e) => { agency.name = e.target.value.slice(0, 80); agencyUpdated(); });
+  function openNote(card, fromEl) {
+    if (!card || !card.note) return;
+    const t = byId[card.id];
+    $("#note-pop-title").textContent = popupTitle();
+    $("#note-pop-topic").textContent = t.custom ? t.name : t.label;
+    showImg($("#note-pop-logo"), setup.logo);
+    $("#note-pop-body").innerHTML = noteHTML(card.note);
+    $("#note-pop-foot").textContent = setup.name ? `From ${setup.name}` : "";
+    notePop.style.setProperty("--c", t.color);
+    notePop.showModal();
+    $("#note-pop-body").scrollTop = 0;
+    noteOrigin = fromEl || null;
+    if (!reduceMotion) {
+      const r = notePop.getBoundingClientRect();
+      const o = fromEl?.getBoundingClientRect();
+      const dx = o ? o.left + o.width / 2 - (r.left + r.width / 2) : 0;
+      const dy = o ? o.top + o.height / 2 - (r.top + r.height / 2) : 40;
+      notePop.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0 },
+        { transform: "translate(0, -6px) scale(1.02)", opacity: 1, offset: 0.7 },
+        { transform: "none", opacity: 1 },
+      ], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+  }
+  async function closeNote() {
+    if (!notePop.open) return;
+    if (!reduceMotion) {
+      await notePop.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(16px) scale(.94)", opacity: 0 }],
+        { duration: 200, easing: "ease-in" }).finished;
+    }
+    notePop.close();
+    noteOrigin?.focus?.({ preventScroll: true });
+  }
+  $("#note-pop-close").onclick = closeNote;
+  notePop.addEventListener("cancel", (e) => { e.preventDefault(); closeNote(); });
+  notePop.addEventListener("click", (e) => { if (e.target === notePop) closeNote(); });
 
-  $("#links-download").onclick = () => {
-    const cards = allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text }));
-    const name = slug(agency.name);
-    download(IO.linksCSV(cards, agency.links, TOPICS), `${name ? name + "-" : ""}ecc-card-links.csv`, "text/csv;charset=utf-8");
-    statusIn($("#links-status"), `Downloaded a spreadsheet with ${cards.length} cards. Fill in the link columns, save, then upload it here.`, "ok");
-  };
+  function openNoteForCurrent() {
+    const c = state.deck[state.pos];
+    if (!c || !c.note || !state.card?.classList.contains("is-flipped")) return;
+    openNote(c, state.card.querySelector(".note-btn"));
+  }
+  $("#slot").addEventListener("click", (e) => {
+    const btn = e.target.closest(".note-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    openNoteForCurrent();
+  });
 
-  $("#links-upload").onclick = () => $("#links-file").click();
-  $("#links-file").onchange = (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    if (f) importLinksFile(f);
-  };
+  // ---------------------------------------------------------------- setup view
+  if (LOCKED) {
+    document.body.classList.add("locked");
+    $("#setup-open").remove();
+    $("#setup").remove();
+  } else {
+    const tabs = ["brand", "notes", "save"];
+    let notesDraftTimer = null;
+    const changed = (deferStore) => {
+      if (deferStore) { clearTimeout(notesDraftTimer); notesDraftTimer = setTimeout(storeDraft, 400); } else storeDraft();
+      applyBranding();
+      renderSaveState();
+    };
 
-  async function importLinksFile(file) {
-    const st = $("#links-status");
-    if (file.size > 5 * 1024 * 1024) return statusIn(st, "That file is over 5 MB, which is too big for a links spreadsheet.", "err");
-    let result;
-    try {
-      const rows = await window.SheetReader.readSheetFile(file);
-      result = IO.importLinks(rows, allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text, agency: !!c.agency, links: c.links })), TOPICS);
-    } catch (err) {
-      return statusIn(st, err.message || "Couldn't read that file.", "err");
+    function renderSaveState() {
+      const dirty = isDirty();
+      const el = $("#save-state");
+      el.textContent = dirty ? "Unsaved changes (kept in this browser)" : fileConfig.savedAt || !sameSetup(setup, {}) ? "All changes saved to a file" : "";
+      el.classList.toggle("dirty", dirty);
+      const n = allCards().filter((c) => c.note).length;
+      $("#notes-count").textContent = n ? n : "";
     }
-    for (const [k, ls] of Object.entries(result.links)) {
-      if (ls.length) agency.links[k] = ls; else delete agency.links[k];
+
+    function selectTab(name, focus) {
+      tabs.forEach((t) => {
+        const on = t === name;
+        const tab = $(`#tab-${t}`);
+        tab.setAttribute("aria-selected", on);
+        tab.tabIndex = on ? 0 : -1;
+        $(`#panel-${t}`).hidden = !on;
+        if (on) {
+          if (focus) tab.focus();
+          const ink = $("#tab-ink");
+          ink.style.width = `${tab.offsetWidth}px`;
+          ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+          if (!reduceMotion) $(`#panel-${t}`).animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
+        }
+      });
+      if (name === "notes") renderNoteList();
+      if (name === "save") renderSaveTab();
     }
-    for (const [k, text] of Object.entries(result.edits)) {
-      const c = agency.cards.find((x) => x.id === k);
-      if (c) c.text = text;
+    tabs.forEach((t, i) => {
+      const tab = $(`#tab-${t}`);
+      tab.onclick = () => selectTab(t);
+      tab.onkeydown = (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (d) { e.preventDefault(); selectTab(tabs[(i + d + tabs.length) % tabs.length], true); }
+      };
+    });
+
+    $("#setup-open").onclick = () => {
+      showView("setup");
+      renderBrandForm();
+      renderSaveState();
+      selectTab("brand");
+    };
+    $("#setup-done").onclick = async () => {
+      if (isDirty()) {
+        const choice = await promptSave("Your changes are kept in this browser for now. Save an editable file so you can keep editing later, on any computer.");
+        if (choice === "cancel") return;
+        if (choice === "save" && !(await saveFile(false))) return;
+      }
+      showView("home");
+      syncPicker();
+    };
+    window.addEventListener("beforeunload", (e) => {
+      if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    // ---------- 1. branding
+    const SWATCHES = ["#000066", "#c90000", "#005288", "#5e9732", "#4f1e6b", "#8c1d5a", "#b35c00", "#222222"];
+    SWATCHES.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch";
+      b.setAttribute("role", "radio");
+      b.dataset.color = c;
+      b.style.background = c;
+      b.setAttribute("aria-label", c);
+      b.onclick = () => { setup.color = c; renderBrandForm(); changed(); };
+      $("#swatches").appendChild(b);
+    });
+    $("#brand-color").oninput = (e) => { setup.color = e.target.value.toLowerCase(); renderBrandForm(true); changed(); };
+    $("#brand-name").oninput = (e) => { setup.name = e.target.value.slice(0, 80); renderPreview(); changed(true); };
+    $("#brand-name").onchange = (e) => { setup.name = e.target.value.trim().slice(0, 80); changed(); };
+
+    function renderBrandForm(keepPicker) {
+      $("#brand-name").value = setup.name;
+      const color = setup.color || "#000066";
+      if (!keepPicker) $("#brand-color").value = color;
+      document.querySelectorAll(".swatch").forEach((b) => b.setAttribute("aria-checked", b.dataset.color === color));
+      showImg($("#logo-preview"), setup.logo);
+      $("#logo-empty").hidden = !!setup.logo;
+      $("#logo-remove").hidden = !setup.logo;
+      renderPreview();
     }
-    let n = agency.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
-    for (const c of result.newCards) {
-      const id = `agency-${++n}`;
-      agency.cards.push({ id, topic: c.topic, text: c.text });
-      if (c.links.length) agency.links[id] = c.links;
+    function renderPreview() {
+      $("#pv-name").textContent = setup.name || "Your agency";
+      showImg($("#pv-logo"), setup.logo);
+      showImg($("#pv-pop-logo"), setup.logo);
+      $("#pv-pop-title").textContent = popupTitle();
     }
-    agencyUpdated();
-    statusIn(st, IO.summarizeLinks(result.report) + " Try the cards now, then save your customized app (step 4).",
-      result.report.cardsLinked || result.report.newCards ? "ok" : "warn");
+
+    // Logos are shrunk to fit 480 x 240 so the saved files stay small.
+    async function readLogo(file) {
+      if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
+        if (file.size > 200 * 1024) throw new Error("That SVG is over 200 KB. Try a simpler file or a PNG.");
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return `data:image/svg+xml;base64,${btoa(bin)}`;
+      }
+      if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) throw new Error("Use a PNG, JPG, or SVG image.");
+      if (file.size > 15 * 1024 * 1024) throw new Error("That image is over 15 MB.");
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read that image.")); i.src = url; });
+        const scale = Math.min(1, 480 / img.naturalWidth, 240 / img.naturalHeight);
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const cv = Object.assign(document.createElement("canvas"), { width: w, height: h });
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        let out = cv.toDataURL("image/png");
+        if (out.length > MAX_LOGO) {
+          const ctx = cv.getContext("2d");
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, w, h);
+          out = cv.toDataURL("image/jpeg", 0.85);
+        }
+        if (out.length > MAX_LOGO) throw new Error("That image is too detailed to use as a logo. Try a simpler one.");
+        return out;
+      } finally { URL.revokeObjectURL(url); }
+    }
+    async function useLogo(file) {
+      try {
+        setup.logo = await readLogo(file);
+        statusIn($("#logo-status"), "Logo added. It appears on the home screen, the cards, and the pop-ups.", "ok");
+        renderBrandForm();
+        changed();
+        if (!reduceMotion) $("#logo-preview").animate([{ transform: "scale(.6) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      } catch (err) {
+        statusIn($("#logo-status"), err.message, "err");
+      }
+    }
+    $("#logo-choose").onclick = () => $("#logo-file").click();
+    $("#logo-drop").onclick = () => $("#logo-file").click();
+    $("#logo-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) useLogo(f); };
+    $("#logo-remove").onclick = () => { setup.logo = ""; statusIn($("#logo-status"), ""); renderBrandForm(); changed(); };
+    dropTarget($("#logo-drop"), null, useLogo);
+
+    // ---------- 2. pop-up text
+    $("#popup-title").oninput = (e) => { setup.popupTitle = e.target.value.slice(0, 40); renderPreview(); changed(true); };
+    const topicSel = $("#notes-topic");
+    function fillTopicSelect() {
+      const cur = topicSel.value;
+      topicSel.innerHTML = `<option value="">All topics</option>` + TOPICS.filter((t) => hasCards(t.id))
+        .map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+      topicSel.value = [...topicSel.options].some((o) => o.value === cur) ? cur : "";
+    }
+    ["input", "change"].forEach((ev) => {
+      $("#notes-search").addEventListener(ev, () => renderNoteList(true));
+      topicSel.addEventListener(ev, () => renderNoteList(true));
+      $("#notes-empty-only").addEventListener(ev, () => renderNoteList(true));
+    });
+
+    const grow = (ta) => { ta.style.height = "auto"; ta.style.height = `${Math.min(ta.scrollHeight + 2, 420)}px`; };
+    function renderNoteList(filterOnly) {
+      if (!filterOnly) { fillTopicSelect(); $("#popup-title").value = setup.popupTitle; }
+      const q = $("#notes-search").value.trim().toLowerCase();
+      const topic = topicSel.value;
+      const emptyOnly = $("#notes-empty-only").checked;
+      const cards = allCards().filter((c) => (!topic || c.id === topic) &&
+        (!q || c.text.toLowerCase().includes(q) || (setup.notes[c.key] || "").toLowerCase().includes(q)) &&
+        (!emptyOnly || !(setup.notes[c.key] || "").trim()));
+      const list = $("#note-list");
+      list.innerHTML = "";
+      cards.forEach((c, k) => {
+        const t = byId[c.id];
+        const li = document.createElement("li");
+        li.className = "note-item";
+        li.style.cssText = `--c:${t.color};--tint:${t.tint};--tc:${t.labelColor || "#fff"};--i:${Math.min(k, 12)}`;
+        const val = setup.notes[c.key] || "";
+        li.classList.toggle("has-note", !!val.trim());
+        li.innerHTML = `
+          <div class="note-card">
+            <span class="note-tag">${esc(t.custom ? t.name : t.label)}</span>
+            <p>${esc(c.text)}</p>
+            <small>${esc(c.key)}${c.agency ? " · agency card" : c.custom ? " · written in this browser" : ""}</small>
+          </div>
+          <div class="note-edit">
+            <label class="sr-only" for="note-${c.key}">Pop-up text for: ${esc(c.text)}</label>
+            <textarea id="note-${c.key}" rows="3" maxlength="${IO.MAX_NOTE}"
+              placeholder="Free text staff will see in the pop-up: the SOP number, where the binder is, who to call…"></textarea>
+            <div class="note-meta">
+              <span class="note-chars">${val.length} / ${IO.MAX_NOTE}</span>
+              <button type="button" class="mini-btn" data-preview ${val.trim() ? "" : "disabled"}>Preview pop-up</button>
+            </div>
+          </div>`;
+        const ta = li.querySelector("textarea");
+        ta.value = val;
+        ta.addEventListener("input", () => {
+          if (ta.value.trim()) setup.notes[c.key] = ta.value; else delete setup.notes[c.key];
+          li.classList.toggle("has-note", !!ta.value.trim());
+          li.querySelector(".note-chars").textContent = `${ta.value.length} / ${IO.MAX_NOTE}`;
+          li.querySelector("[data-preview]").disabled = !ta.value.trim();
+          grow(ta);
+          changed(true);
+        });
+        ta.addEventListener("blur", () => {
+          const cleaned = IO.cleanNote(ta.value);
+          if (cleaned !== ta.value) { ta.value = cleaned; ta.dispatchEvent(new Event("input")); }
+        });
+        li.querySelector("[data-preview]").onclick = (e) => openNote({ ...c, note: IO.cleanNote(ta.value) }, e.currentTarget);
+        list.appendChild(li);
+        requestAnimationFrame(() => grow(ta));
+      });
+      $("#note-list-empty").hidden = cards.length > 0;
+    }
+
+    $("#notes-download").onclick = () => {
+      const cards = allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text }));
+      download(IO.notesCSV(cards, setup.notes, TOPICS), `${slug(setup.name) || "ecc"}-popup-text.csv`, "text/csv;charset=utf-8");
+      statusIn($("#notes-status"), `Downloaded a spreadsheet with ${cards.length} cards. Type in the popup_text column (line breaks are fine), save it, then upload it here.`, "ok");
+    };
+    $("#notes-upload").onclick = () => $("#notes-file").click();
+    $("#notes-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importNotesFile(f); };
+    dropTarget($("#panel-notes"), $("#notes-drop"), importNotesFile);
+
+    async function importNotesFile(file) {
+      const st = $("#notes-status");
+      if (file.size > 5 * 1024 * 1024) return statusIn(st, "That file is over 5 MB, which is too big for this spreadsheet.", "err");
+      let result;
+      try {
+        const rows = await window.SheetReader.readSheetFile(file);
+        result = IO.importNotes(rows, allCards().map((c) => ({ key: c.key, topic: c.id, text: c.text, agency: !!c.agency, note: c.note })), TOPICS);
+      } catch (err) {
+        return statusIn(st, err.message || "Couldn't read that file.", "err");
+      }
+      for (const [k, v] of Object.entries(result.notes)) { if (v) setup.notes[k] = v; else delete setup.notes[k]; }
+      for (const [k, text] of Object.entries(result.edits)) { const c = setup.cards.find((x) => x.id === k); if (c) c.text = text; }
+      let n = setup.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
+      for (const c of result.newCards) {
+        const id = `agency-${++n}`;
+        setup.cards.push({ id, topic: c.topic, text: c.text });
+        if (c.note) setup.notes[id] = c.note;
+      }
+      changed();
+      syncPicker();
+      renderNoteList();
+      statusIn(st, IO.summarizeNotes(result.report), result.report.set || result.report.newCards || result.report.cleared ? "ok" : "warn");
+      if (!reduceMotion) document.querySelectorAll(".note-item.has-note").forEach((li, k) => {
+        if (k < 20) li.animate([{ background: "#fff6c8" }, { background: "#fff" }], { duration: 1400, delay: k * 40 });
+      });
+    }
+
+    // ---------- 3. save & share
+    function renderSaveTab() {
+      const cards = allCards();
+      const withNotes = cards.filter((c) => c.note).length;
+      const bits = [
+        `<strong>${esc(setup.name || "No agency name yet")}</strong>`,
+        setup.logo ? "logo added" : "no logo",
+        `${withNotes} of ${cards.length} cards have pop-up text`,
+        setup.cards.length ? `${setup.cards.length} agency card${setup.cards.length === 1 ? "" : "s"}` : "",
+      ].filter(Boolean);
+      $("#save-summary").innerHTML = `${bits.join(" · ")}${isDirty() ? '<span class="pill-warn">Unsaved changes</span>' : ""}`;
+      $("#lock-my-count").textContent = customs.length;
+      $("#lock-my-row").hidden = customs.length === 0;
+      $("#lock-timer-desc").textContent = prefs.auto ? `timed, ${minutes(prefs.seconds)}${prefs.chime ? ", chime" : ""}` : "not timed";
+    }
+
+    // Writes a copy of this app with the settings baked in. Returns the file name, or null.
+    let savedThisSession = false;
+    async function saveFile(locked) {
+      const st = $("#save-status");
+      const src = await appSource();
+      if (!src) { statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err"); selectTab("save"); return null; }
+      const cfg = sanitizeSetup(setup);
+      if (locked) {
+        if ($("#lock-timer").checked) cfg.timer = { ...prefs };
+        if ($("#lock-my-cards").checked && customs.length) {
+          let n = cfg.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
+          for (const c of customs) {
+            const same = cfg.cards.find((x) => x.topic === c.topic && x.text.toLowerCase() === c.text.toLowerCase());
+            const id = same ? same.id : `agency-${++n}`;
+            if (!same) cfg.cards.push({ id, topic: c.topic, text: c.text });
+            if (cfg.notes[`my-${c.uid}`] && !cfg.notes[id]) cfg.notes[id] = cfg.notes[`my-${c.uid}`];
+          }
+        }
+        for (const k of Object.keys(cfg.notes)) if (k.startsWith("my-")) delete cfg.notes[k];
+      }
+      const out = {
+        version: 2,
+        locked,
+        fileId: locked ? undefined : (fileConfig.fileId === "base" ? `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : fileConfig.fileId),
+        savedAt: new Date().toISOString(),
+        ...cfg,
+      };
+      const json = JSON.stringify(out).replace(/</g, "\\u003c");
+      const block = /(<script id="agency-config" type="application\/json">)[\s\S]*?(<\/script>)/;
+      if (!block.test(src)) { statusIn(st, "This copy of the app can't be saved (its settings block is missing).", "err"); return null; }
+      let html = src.replace(block, (m, a, b) => a + json + b);
+      html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${cfg.name ? `${esc(cfg.name)} · ` : ""}ECC Discussion Cards</title>`);
+      const base = slug(cfg.name) || "agency";
+      const file = locked ? `${base}-ecc-discussion-cards.html` : `${base}-ecc-cards-EDITABLE.html`;
+      download(html, file, "text/html;charset=utf-8");
+      if (!locked) {
+        savedSetup = clone(setup);
+        savedThisSession = true;
+        storeDraft();
+        applyBranding();
+        renderSaveState();
+        statusIn(st, `Saved ${file}. Keep it somewhere safe: open it any time to change your branding and pop-up text.`, "ok");
+      } else {
+        statusIn(st, `Exported ${file} for staff. Its pop-up text can't be changed. To make changes, open your editable file, update it, and export again.`, "ok");
+      }
+      renderSaveTab();
+      return file;
+    }
+
+    $("#save-editable").onclick = () => saveFile(false);
+    $("#export-locked").onclick = async () => {
+      if (isDirty() || !savedThisSession) {
+        const choice = await promptSave(isDirty()
+          ? "The staff file is locked, so its pop-up text can't be changed later. Save an editable file first so you can come back and make changes."
+          : "The staff file is locked, so its pop-up text can't be changed later. If you don't have an editable file yet, save one now so you can come back and make changes.",
+        "Export staff file only");
+        if (choice === "cancel") return;
+        if (choice === "save" && !(await saveFile(false))) return;
+      }
+      await saveFile(true);
+    };
+
+    // Two-step confirm, then reset.
+    let resetArmed = null;
+    $("#setup-reset").onclick = (e) => {
+      const btn = e.currentTarget;
+      if (!resetArmed) {
+        btn.textContent = "Click again to clear";
+        btn.classList.add("confirm");
+        resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = "Clear setup in this browser"; btn.classList.remove("confirm"); }, 3000);
+        return;
+      }
+      clearTimeout(resetArmed); resetArmed = null;
+      btn.textContent = "Clear setup in this browser"; btn.classList.remove("confirm");
+      setup = sanitizeSetup({});
+      changed();
+      syncPicker();
+      renderBrandForm();
+      renderSaveTab();
+      statusIn($("#save-status"), "Setup cleared in this browser.", "ok");
+    };
   }
 
-  // the HTML of this app, used as the starting point for a customized copy
+  // The "save your file for later editing" prompt. Resolves "save", "skip", or "cancel".
+  function promptSave(text, skipLabel = "Not now") {
+    const dlg = $("#save-prompt");
+    $("#save-prompt-text").textContent = text;
+    $("#sp-skip span").textContent = skipLabel;
+    return new Promise((resolve) => {
+      const done = (v) => { dlg.close(); resolve(v); };
+      $("#sp-save").onclick = () => done("save");
+      $("#sp-skip").onclick = () => done("skip");
+      dlg.oncancel = (e) => { e.preventDefault(); done("cancel"); };
+      dlg.onclick = (e) => { if (e.target === dlg) done("cancel"); };
+      dlg.showModal();
+      if (!reduceMotion) dlg.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      $("#sp-save").focus();
+    });
+  }
+
+  // Drag a file onto an element. `zone` is an optional overlay shown while dragging.
+  function dropTarget(el, zone, onFile) {
+    let depth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    const on = (v) => { (zone || el).classList.toggle(zone ? "is-on" : "drag-over", v); };
+    el.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; on(true); });
+    el.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+    el.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; on(false); } });
+    el.addEventListener("drop", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      on(false);
+      const f = e.dataTransfer.files[0];
+      if (f) onFile(f);
+    });
+  }
+
+  // the HTML of this app, used as the starting point for a saved copy
   async function appSource() {
     if (window.__APP_SOURCE) return window.__APP_SOURCE;
     try { // running from the source files: use the built single file next to them
@@ -1055,82 +1459,7 @@
     return null;
   }
 
-  $("#agency-save").onclick = async () => {
-    const st = $("#save-status");
-    const src = await appSource();
-    if (!src) return statusIn(st, "Saving needs the single-file version of the app (ecc-discussion-cards.html). Open that file and try again.", "err");
-    const cfg = JSON.parse(JSON.stringify(agency));
-    if ($("#save-timer").checked) cfg.timer = { ...prefs };
-    // the user's own cards become agency cards in the saved file
-    if ($("#save-my-cards").checked && customs.length) {
-      let n = cfg.cards.reduce((m, c) => Math.max(m, +c.id.split("-")[1] || 0), 0);
-      for (const c of customs) {
-        const same = cfg.cards.find((x) => x.topic === c.topic && x.text.toLowerCase() === c.text.toLowerCase());
-        const id = same ? same.id : `agency-${++n}`;
-        if (!same) cfg.cards.push({ id, topic: c.topic, text: c.text });
-        if (cfg.links[`my-${c.uid}`] && !cfg.links[id]) cfg.links[id] = cfg.links[`my-${c.uid}`];
-      }
-    }
-    for (const k of Object.keys(cfg.links)) if (k.startsWith("my-")) delete cfg.links[k];
-    cfg.version = 1;
-    cfg.saved = new Date().toISOString();
-    const json = JSON.stringify(cfg).replace(/</g, "\\u003c");
-    const block = /(<script id="agency-config" type="application\/json">)[\s\S]*?(<\/script>)/;
-    if (!block.test(src)) return statusIn(st, "This copy of the app can't be customized (its settings block is missing).", "err");
-    let out = src.replace(block, (m, a, b) => a + json + b);
-    const title = cfg.name ? `${esc(cfg.name)} · ECC Discussion Cards` : "ECC Discussion Cards";
-    out = out.replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
-    const file = `${slug(cfg.name) || "custom"}-ecc-discussion-cards.html`;
-    download(out, file, "text/html;charset=utf-8");
-    const linked = Object.keys(cfg.links).length;
-    statusIn(st, `Saved ${file} with ${linked} linked card${linked === 1 ? "" : "s"} and ${cfg.cards.length} agency card${cfg.cards.length === 1 ? "" : "s"}. Open it to check it, then share it with your staff.`, "ok");
-  };
-
-  // two-step confirm for the destructive buttons
-  function confirmClick(btn, label, action) {
-    btn.onclick = () => {
-      if (!btn.classList.contains("confirm")) {
-        btn.classList.add("confirm");
-        btn.textContent = "Confirm?";
-        setTimeout(() => { btn.classList.remove("confirm"); btn.textContent = label; }, 3000);
-        return;
-      }
-      btn.classList.remove("confirm");
-      btn.textContent = label;
-      action();
-      agencyUpdated();
-    };
-  }
-  confirmClick($("#agency-clear-links"), "Remove all links", () => { agency.links = {}; });
-  confirmClick($("#agency-clear-cards"), "Remove agency cards", () => {
-    for (const c of agency.cards) delete agency.links[c.id];
-    agency.cards = [];
-  });
-  confirmClick($("#agency-discard"), "Undo unsaved changes", () => {
-    agency = JSON.parse(JSON.stringify(fileAgency));
-    try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-    $("#agency-name").value = agency.name;
-  });
-
-  // drag a spreadsheet onto the dialog
-  {
-    let depth = 0;
-    const zone = $("#agency-drop");
-    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
-    agencyDlg.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add("is-on"); });
-    agencyDlg.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
-    agencyDlg.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.classList.remove("is-on"); } });
-    agencyDlg.addEventListener("drop", (e) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
-      zone.classList.remove("is-on");
-      const f = e.dataTransfer.files[0];
-      if (f) importLinksFile(f);
-    });
-  }
-
-  applyAgencyName();
+  applyBranding();
   syncTimedUI();
   resetTimer();
   syncPicker();
